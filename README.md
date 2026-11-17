@@ -1,0 +1,71 @@
+# G-Studio Tank Level (ESP32-S3)
+
+Monitora fino a **4 taniche d'acqua** (ora 2 attive): ogni tanica sta su un piano con **4 celle di carico half-bridge** collegate a **1 HX711**. Pagina web protetta da password con livello in %, tara e "pieno", allarme di livello minimo, registro dei riempimenti e avvisi su Telegram.
+
+## Cosa serve
+- 1 × ESP32-S3 (es. DevKitC-1), alimentato a 5 V / almeno 1 A con un buon alimentatore USB
+- 1 kit DIYmalls (8 celle + 2 HX711) = 2 taniche
+- Rete WiFi a 2,4 GHz
+
+## Collegamenti
+HX711 alimentati a **3,3 V** dal pin 3V3 dell'ESP32 (mai a 5 V: l'uscita DT arriverebbe a 5 V). Lo schema delle celle è in `piano-4-celle.html`.
+
+| Tanica | HX711 DT | HX711 SCK | Stato |
+|---|---|---|---|
+| 1 | GPIO4 | GPIO5 | attiva |
+| 2 | GPIO6 | GPIO7 | attiva |
+| 3 | GPIO15 | GPIO16 | predisposta |
+| 4 | GPIO17 | GPIO18 | predisposta |
+
+I pin si cambiano in `src/config.h` (evita USB 19-20, flash/PSRAM 26-37, strapping 0/3/45/46, UART 43-44 e il LED 38/48).
+
+## Installazione (VS Code + PlatformIO)
+1. Apri questa cartella in VS Code con l'estensione PlatformIO.
+2. In `src/config.h` scrivi nome e password della tua rete WiFi (puoi anche saltare: vedi "WiFi" sotto).
+3. Carica il programma: `pio run -t upload`
+4. Carica la pagina web: `pio run -t uploadfs`
+5. Apri il monitor seriale (`pio device monitor`) per leggere l'indirizzo, poi vai su `http://taniche.local` oppure all'indirizzo IP indicato.
+
+Accesso: utente `admin`, password `CAMBIAMI` (cambiala subito da Impostazioni).
+
+Se i messaggi non appaiono nel monitor, hai collegato la porta "USB" nativa: nel file `platformio.ini` togli il `;` dalla riga `build_flags`.
+
+## WiFi
+Se l'ESP32 non si collega entro 20 secondi, crea la rete **GStudio-Tank-Setup** (password `tank1234`). Collegati, apri `http://192.168.4.1`, inserisci SSID e password e salva: si riavvia e si collega.
+
+## Uso
+- **Tara e "pieno"**: a tanica vuota premi *Imposta vuota (0%)*, poi riempi e premi *Imposta piena (100%)*. Non servono pesi di taratura.
+- **Impostazioni (⚙)**: attiva da 1 a 4 taniche, nomi, **allarme di livello minimo** (con isteresi di 3 punti), capacità in litri, avvisi Telegram, registro e cambio password. Tutto è salvato sull'ESP32.
+- **Registro riempimenti**: lo tiene l'ESP32, anche a pagina chiusa. Un riempimento è una salita di almeno 8 punti seguita da 6 secondi di livello fermo; se riempi a più riprese entro 5 minuti la voce è una sola. Tara e "pieno" non vengono contati. Si esporta in CSV (`/api/log.csv`). Le ore arrivano da internet (NTP, fuso Italia): fino alla sincronizzazione compare "ora n/d".
+
+## Telegram (avvisi anche a pagina chiusa)
+1. Su Telegram scrivi a **@BotFather**, invia `/newbot` e segui le istruzioni: ti dà il **token**.
+2. Scrivi un messaggio al tuo bot, poi apri `https://api.telegram.org/bot<TOKEN>/getUpdates`: nel risultato trovi `"chat":{"id":...}`, che è il **Chat ID** (per un gruppo ha il segno meno).
+3. In Impostazioni inserisci token e Chat ID, attiva gli avvisi e premi *Invia messaggio di prova*.
+
+Nota di sicurezza: il token resta sull'ESP32 e non viene mai rimandato alla pagina. La connessione a Telegram è cifrata ma **non verifica il certificato** (`setInsecure`), per non dover aggiornare certificati: va bene per una rete domestica.
+
+## File
+- `src/main.cpp`: programma principale (WiFi, server web, API, HX711, Telegram)
+- `src/tank_logic.h`: percentuale, allarme e registro dei riempimenti (logica pura)
+- `src/json_lite.h`: piccolo lettore JSON, senza librerie esterne
+- `src/config.h`: WiFi, password iniziale, pin
+- `data/index.html`: pagina web (si carica con `uploadfs`)
+- `test/test_logic.cpp`: prove della logica sul computer
+- `piano-4-celle.html`, `piano-appoggio.html`: schizzi del piano e dei collegamenti
+- `test.html`: anteprima della pagina con dati simulati
+
+## Prove sul computer
+```
+g++ -std=c++17 -Wall -Wextra -Isrc test/test_logic.cpp -o /tmp/test_logic && /tmp/test_logic
+```
+
+## Cosa è stato verificato e cosa no
+Verificato: la logica (percentuale, allarme, riempimenti, JSON) con le prove sopra; la pagina contro un server che imita l'API; la sintassi di `main.cpp` contro uno stub di Arduino.
+**Non verificato**: la compilazione con PlatformIO sul tuo ESP32-S3, l'hardware vero e Telegram. Alla prima compilazione potrebbe servire qualche piccolo aggiustamento; se compare un errore, mandamelo.
+
+## Problemi comuni
+- *"index.html mancante"*: non hai eseguito `pio run -t uploadfs`.
+- *Letture che oscillano*: alimentatore scadente, cavi lunghi o piano non rigido; aggiungi 100 µF + 100 nF vicino all'HX711.
+- *Un angolo del piano fa variare `raw` al contrario*: scambia rosso e nero di quella cella.
+- *Tanica 3 o 4 non risponde*: servono altre 4 celle e un HX711 sui pin della tabella.

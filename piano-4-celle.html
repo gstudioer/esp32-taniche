@@ -1,0 +1,191 @@
+<!doctype html><html lang="it"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Piano a 4 celle e collegamenti</title><style>
+:root{--ink:#111827;--mut:#4b5563;--line:#d1d5db;--bg:#ffffff;--card:#f8fafc}
+body{font-family:system-ui,sans-serif;color:var(--ink);background:var(--bg);margin:0 auto;padding:clamp(12px,3vw,28px);max-width:920px;line-height:1.45}
+h1{font-size:clamp(1.3rem,3.6vw,1.9rem);margin:0 0 4px}
+h2{font-size:1.1rem;margin:28px 0 8px;border-bottom:2px solid var(--line);padding-bottom:4px}
+.sub{color:var(--mut);margin:0 0 12px}
+figure{margin:12px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+figcaption{font-size:.88rem;color:var(--mut);margin-top:6px}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif;fill:#111827}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+ol,ul{padding-left:1.2em}li{margin:4px 0}
+.warn{background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:10px 12px;margin:12px 0}
+.ok{background:#ecfdf5;border:1px solid #6ee7b7;border-radius:10px;padding:10px 12px;margin:12px 0}
+@media print{figure{break-inside:avoid}}
+</style></head><body>
+<h1>Piano a 4 celle per tanica e collegamenti</h1>
+<p class="sub">Kit DIYmalls: 8 celle da 50 kg half-bridge + 8 supporti + 2 HX711 = 2 taniche. Tanica 47 × 33 × 22 cm (≈ 21 kg). Piastre 36 × 26 cm.</p>
+
+<h2>1 · Vista dall'alto: dove vanno le 4 celle</h2>
+<figure>
+<svg viewBox="0 0 640 460" role="img" aria-label="Vista dall'alto con le quattro celle">
+ <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#111827"/></marker></defs>
+ <!-- piastra 360x260 (scala 1.4 px/mm, origine 70,40) -->
+ <rect x="70" y="40" width="504" height="364" fill="#f3e6c6" stroke="#111827" stroke-width="2"/>
+ <rect x="91" y="68" width="462" height="308" rx="14" fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-dasharray="10 6"/>
+ <text x="322" y="226" text-anchor="middle" font-size="14" font-weight="600" style="fill:#1d4ed8">impronta tanica 33 × 22 cm</text>
+ <!-- distanze tra i piedini -->
+ <g stroke="#6b7280" stroke-width="1.5" stroke-dasharray="6 5" fill="none"><line x1="165" y1="96" x2="479" y2="96"/><line x1="165" y1="348" x2="479" y2="348"/><line x1="165" y1="96" x2="165" y2="348"/><line x1="479" y1="96" x2="479" y2="348"/></g>
+ <text x="322" y="88" text-anchor="middle" font-size="12" style="fill:#4b5563">224 mm tra i piedini</text>
+ <text transform="translate(152 222) rotate(-90)" text-anchor="middle" font-size="12" style="fill:#4b5563">180 mm</text>
+ <!-- celle (sotto la piastra superiore) -->
+ <g fill="#7aa2d6" fill-opacity=".85" stroke="#1e3a8a" stroke-width="1.5">
+  <rect x="98" y="87" width="77" height="18"/><rect x="469" y="87" width="77" height="18"/><rect x="98" y="339" width="77" height="18"/><rect x="469" y="339" width="77" height="18"/>
+ </g>
+ <!-- piedini (lato libero) e viti (lato fisso) -->
+ <g fill="#111827"><circle cx="165" cy="96" r="11"/><circle cx="479" cy="96" r="11"/><circle cx="165" cy="348" r="11"/><circle cx="479" cy="348" r="11"/></g>
+ <g fill="#fff" stroke="#111827" stroke-width="1.5"><circle cx="109" cy="96" r="4.5"/><circle cx="535" cy="96" r="4.5"/><circle cx="109" cy="348" r="4.5"/><circle cx="535" cy="348" r="4.5"/></g>
+ <!-- sigle -->
+ <g font-size="16" font-weight="700"><text x="136" y="78" text-anchor="middle">A</text><text x="508" y="78" text-anchor="middle">B</text><text x="508" y="386" text-anchor="middle">C</text><text x="136" y="386" text-anchor="middle">D</text></g>
+ <!-- guide angolari tanica -->
+ <g stroke="#b45309" stroke-width="5" fill="none" stroke-linecap="round"><path d="M91 126 V68 H149" opacity="0"/></g>
+ <!-- legenda -->
+ <g font-size="12"><circle cx="100" cy="428" r="5" fill="#fff" stroke="#111827" stroke-width="1.5"/><text x="110" y="432">lato fisso (vite sulla base)</text>
+ <circle cx="290" cy="428" r="7" fill="#111827"/><text x="302" y="432">lato libero (piedino che regge la piastra)</text></g>
+ <!-- quote -->
+ <g stroke="#111827" stroke-width="1.5" marker-start="url(#a1)" marker-end="url(#a1)"><line x1="70" y1="24" x2="574" y2="24"/><line x1="46" y1="40" x2="46" y2="404"/></g>
+ <text x="322" y="16" text-anchor="middle" font-size="14" font-weight="600">360 mm</text>
+ <text transform="translate(30 224) rotate(-90)" font-size="14" font-weight="600" text-anchor="middle">260 mm</text>
+</svg>
+<figcaption>Le celle stanno sotto la piastra superiore (qui in trasparenza). Ogni cella è fissata alla base dal lato esterno e ha il piedino verso l'interno, sotto l'impronta della tanica. A, B, C, D sono le sigle usate nel collegamento.</figcaption>
+</figure>
+
+<h2>2 · Sezione di una cella</h2>
+<figure>
+<svg viewBox="0 0 720 360" role="img" aria-label="Sezione di una cella con piedino">
+ <defs>
+  <pattern id="w" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="9" height="9" fill="#ead7ae"/><line x1="0" y1="0" x2="0" y2="9" stroke="#c9a96b" stroke-width="2"/></pattern>
+  <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#111827"/></marker>
+  <marker id="a2r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b91c1c"/></marker>
+ </defs>
+ <!-- piastra superiore (appoggia sul piedino) -->
+ <rect x="40" y="100" width="640" height="60" fill="url(#w)" stroke="#111827" stroke-width="1.5"/>
+ <text x="54" y="136" font-size="13">piastra superiore 12 mm (appoggia, non è fissata)</text>
+ <g stroke="#b91c1c" stroke-width="3" marker-end="url(#a2r)"><line x1="400" y1="40" x2="400" y2="94"/><line x1="500" y1="40" x2="500" y2="94"/></g>
+ <text x="450" y="28" text-anchor="middle" font-size="13" font-weight="600" style="fill:#b91c1c">1/4 del peso su ogni piedino</text>
+ <!-- cella -->
+ <rect x="160" y="200" width="275" height="25" fill="#7aa2d6" stroke="#111827" stroke-width="1.5"/>
+ <text x="222" y="217" font-size="12">cella ≈ 55 mm (da misurare)</text>
+ <!-- piedino -->
+ <rect x="360" y="160" width="60" height="40" rx="10" fill="#111827"/>
+ <text x="390" y="184" text-anchor="middle" font-size="12" style="fill:#fff">piedino</text>
+ <!-- distanziale lato fisso -->
+ <rect x="160" y="225" width="110" height="15" fill="#b8c0cc" stroke="#111827" stroke-width="1.5"/>
+ <!-- base -->
+ <rect x="40" y="240" width="640" height="60" fill="url(#w)" stroke="#111827" stroke-width="1.5"/>
+ <text x="54" y="276" font-size="13">piastra base 12 mm</text>
+ <!-- vite lato fisso -->
+ <rect x="190" y="205" width="20" height="95" fill="#e5e7eb" stroke="#111827" stroke-width="1.2"/><polygon points="182,300 218,300 210,290 190,290" fill="#9ca3af" stroke="#111827"/>
+ <!-- quote -->
+ <g stroke="#111827" stroke-width="1.5" fill="none" marker-start="url(#a2)" marker-end="url(#a2)"><line x1="330" y1="225" x2="330" y2="240"/></g>
+ <text x="338" y="236" font-size="12" font-weight="600">gioco ≈ 3 mm</text>
+ <text x="215" y="322" text-anchor="middle" font-size="13">vite del kit, dal basso</text><text x="215" y="338" text-anchor="middle" font-size="12" style="fill:#4b5563">LATO FISSO</text>
+ <text x="390" y="322" text-anchor="middle" font-size="13">LATO LIBERO</text><text x="390" y="338" text-anchor="middle" font-size="12" style="fill:#4b5563">il piedino porta il carico</text>
+ <g font-size="12" style="fill:#4b5563"><text x="455" y="182">distanziale di 3 mm:</text><text x="455" y="198">lascia flettere la cella e fa</text><text x="455" y="214">da fermo se arriva troppo</text><text x="455" y="230">peso (la cella tocca la base).</text></g>
+</svg>
+<figcaption>Ogni cella è una piccola trave: un'estremità è fissata alla base, l'altra regge la piastra sul piedino e si flette di frazioni di millimetro. Il distanziale sotto il lato fisso (rondelle o lamierino da 3 mm) serve a dare il gioco sotto il piedino e fa anche da fermo contro i sovraccarichi.</figcaption>
+</figure>
+
+<h2>3 · Collegamento delle 4 celle all'HX711 e all'ESP32-S3</h2>
+<figure>
+<svg viewBox="0 0 900 470" role="img" aria-label="Schema di collegamento">
+ <!-- celle: R e K = estremi (rosso/nero), C = filo centrale -->
+ <g stroke="#111827" stroke-width="1.5" fill="#dbeafe">
+  <rect x="30" y="30" width="110" height="70" rx="6"/><rect x="30" y="130" width="110" height="70" rx="6"/>
+  <rect x="30" y="250" width="110" height="70" rx="6"/><rect x="30" y="350" width="110" height="70" rx="6"/>
+ </g>
+ <g font-size="14" font-weight="700"><text x="85" y="72" text-anchor="middle">cella A</text><text x="85" y="172" text-anchor="middle">cella C</text><text x="85" y="292" text-anchor="middle">cella B</text><text x="85" y="392" text-anchor="middle">cella D</text></g>
+ <text x="85" y="18" text-anchor="middle" font-size="12" style="fill:#4b5563">coppia 1 (diagonale)</text>
+ <text x="30" y="238" font-size="12" style="fill:#4b5563">coppia 2 (rosso/nero scambiati)</text>
+ <!-- linee comuni -->
+ <g stroke-width="3" fill="none">
+  <line x1="240" y1="44" x2="240" y2="406" stroke="#dc2626"/><line x1="280" y1="86" x2="280" y2="364" stroke="#111827"/>
+  <line x1="320" y1="236" x2="320" y2="385" stroke="#2563eb"/><line x1="360" y1="65" x2="360" y2="256" stroke="#2563eb"/>
+ </g>
+ <g font-size="14" font-weight="700"><text x="240" y="30" text-anchor="middle" style="fill:#dc2626">E+</text><text x="280" y="76" text-anchor="middle">E−</text><text x="360" y="55" text-anchor="middle" style="fill:#2563eb">A+</text><text x="320" y="404" text-anchor="middle" style="fill:#2563eb">A−</text></g>
+ <!-- fili delle celle -->
+ <g stroke-width="2.2" fill="none">
+  <polyline points="140,44 240,44" stroke="#dc2626"/><polyline points="140,65 360,65" stroke="#2563eb"/><polyline points="140,86 280,86" stroke="#111827"/>
+  <polyline points="140,144 240,144" stroke="#dc2626"/><polyline points="140,165 360,165" stroke="#2563eb"/><polyline points="140,186 280,186" stroke="#111827"/>
+  <polyline points="140,264 280,264" stroke="#dc2626"/><polyline points="140,285 320,285" stroke="#2563eb"/><polyline points="140,306 240,306" stroke="#111827"/>
+  <polyline points="140,364 280,364" stroke="#dc2626"/><polyline points="140,385 320,385" stroke="#2563eb"/><polyline points="140,406 240,406" stroke="#111827"/>
+ </g>
+ <g font-size="11" style="fill:#4b5563"><text x="146" y="40">R</text><text x="146" y="61">C</text><text x="146" y="82">K</text><text x="146" y="140">R</text><text x="146" y="161">C</text><text x="146" y="182">K</text><text x="146" y="260">R</text><text x="146" y="281">C</text><text x="146" y="302">K</text><text x="146" y="360">R</text><text x="146" y="381">C</text><text x="146" y="402">K</text></g>
+ <g fill="#111827"><circle cx="240" cy="44" r="4"/><circle cx="240" cy="144" r="4"/><circle cx="240" cy="306" r="4"/><circle cx="240" cy="406" r="4"/>
+ <circle cx="280" cy="86" r="4"/><circle cx="280" cy="186" r="4"/><circle cx="280" cy="264" r="4"/><circle cx="280" cy="364" r="4"/>
+ <circle cx="360" cy="65" r="4"/><circle cx="360" cy="165" r="4"/><circle cx="320" cy="285" r="4"/><circle cx="320" cy="385" r="4"/></g>
+ <!-- verso i pin dell'HX711, nell'ordine stampato sulla scheda: E+ E- A- A+ B- B+ -->
+ <g stroke-width="2.4" fill="none">
+  <polyline points="240,196 560,196" stroke="#dc2626"/><polyline points="280,216 560,216" stroke="#111827"/>
+  <polyline points="320,236 560,236" stroke="#2563eb"/><polyline points="360,256 560,256" stroke="#2563eb"/>
+ </g>
+ <g fill="#111827"><circle cx="240" cy="196" r="4"/><circle cx="280" cy="216" r="4"/><circle cx="320" cy="236" r="4"/><circle cx="360" cy="256" r="4"/></g>
+ <!-- HX711 -->
+ <rect x="560" y="150" width="130" height="170" rx="8" fill="#dcfce7" stroke="#111827" stroke-width="1.5"/>
+ <text x="625" y="174" text-anchor="middle" font-size="15" font-weight="700">HX711</text>
+ <g font-size="13" font-weight="600"><text x="572" y="200">E+</text><text x="572" y="220">E−</text><text x="572" y="240">A−</text><text x="572" y="260">A+</text>
+ <text x="572" y="280" style="fill:#9ca3af">B−</text><text x="572" y="300" style="fill:#9ca3af">B+</text>
+ <text x="678" y="200" text-anchor="end">GND</text><text x="678" y="220" text-anchor="end">DT</text><text x="678" y="240" text-anchor="end">SCK</text><text x="678" y="260" text-anchor="end">VCC</text></g>
+ <text x="625" y="316" text-anchor="middle" font-size="11" style="fill:#6b7280">B− e B+ non usati</text>
+ <g fill="#fff" stroke="#111827" stroke-width="1.5"><circle cx="560" cy="196" r="5"/><circle cx="560" cy="216" r="5"/><circle cx="560" cy="236" r="5"/><circle cx="560" cy="256" r="5"/><circle cx="690" cy="196" r="5"/><circle cx="690" cy="216" r="5"/><circle cx="690" cy="236" r="5"/><circle cx="690" cy="256" r="5"/></g>
+ <!-- ESP32-S3 -->
+ <g stroke-width="2.4" fill="none"><polyline points="690,196 740,196" stroke="#111827"/><polyline points="690,216 740,216" stroke="#7c3aed"/><polyline points="690,236 740,236" stroke="#ea580c"/><polyline points="690,256 740,256" stroke="#dc2626"/></g>
+ <rect x="740" y="150" width="140" height="140" rx="8" fill="#fef3c7" stroke="#111827" stroke-width="1.5"/>
+ <text x="810" y="174" text-anchor="middle" font-size="15" font-weight="700">ESP32-S3</text>
+ <g font-size="13" font-weight="600"><text x="750" y="200">GND</text><text x="750" y="220">GPIO4</text><text x="750" y="240">GPIO5</text><text x="750" y="260">3V3</text></g>
+ <text x="880" y="312" text-anchor="end" font-size="12" style="fill:#4b5563">tanica 1: DT GPIO4, SCK GPIO5</text>
+ <text x="880" y="328" text-anchor="end" font-size="12" style="fill:#4b5563">tanica 2: DT GPIO6, SCK GPIO7</text>
+ <g font-size="12"><text x="30" y="448">R e K = estremi della cella (rosso e nero) · C = filo centrale. I colori del kit possono essere diversi: trova il centrale col multimetro.</text></g>
+</svg>
+<figcaption>Le celle A e C (diagonali) hanno un estremo → E+, l'altro → E−, il centrale → A+. Le celle B e D hanno gli estremi scambiati (rosso → E−, nero → E+) e i centrali uniti su A−. Così i segnali delle quattro celle si sommano. I pin dell'HX711 sono disegnati nell'ordine stampato sulla scheda: E+, E−, A−, A+, B−, B+ da un lato; GND, DT, SCK, VCC dall'altro. Schema per una tanica: ripetilo con il secondo HX711 per la seconda.</figcaption>
+</figure>
+
+<div class="ok"><b>Fili.</b> Ogni cella ha 3 fili. Dalla foto del kit sembrano rosso, giallo/arancione e nero, ma non è sicuro: il filo centrale è quello che misura circa metà resistenza verso ciascuno degli altri due. Individualo con il multimetro prima di saldare.</div>
+
+<h2>Materiali (per 1 tanica)</h2>
+<table>
+<tr><th>Qtà</th><th>Pezzo</th><th>Note</th></tr>
+<tr><td>4</td><td>Celle da 50 kg half-bridge con supporto/piedino</td><td>Dal kit DIYmalls (8 celle = 2 taniche). Il kit non le monta: supporti e HX711 arrivano da assemblare.</td></tr>
+<tr><td>1</td><td>Modulo HX711</td><td>Dal kit. Salda i pin se non sono già montati.</td></tr>
+<tr><td>2</td><td>Piastre 360 × 260 × 12 mm</td><td>Multistrato marino o MDF idrorepellente; vanno bene anche alluminio da 6 mm o PVC rigido da 10 mm. Piane e rigide.</td></tr>
+<tr><td>4</td><td>Distanziali da 3 mm</td><td>Rondelle impilate o lamierino; sotto il lato fisso di ogni cella.</td></tr>
+<tr><td>8</td><td>Viti e dadi come da fori delle celle</td><td>Controlla diametro (M4 o M5) e lunghezza sulla cella: lunghezza = 12 mm della base + 3 mm del distanziale + lo spessore del lato fisso.</td></tr>
+<tr><td>4</td><td>Piedini in gomma</td><td>Sotto la piastra base.</td></tr>
+<tr><td>4</td><td>Angolari guida alti 5 mm</td><td>Sulla piastra superiore, attorno all'impronta della tanica.</td></tr>
+<tr><td>1</td><td>Scatola stagna IP65 con pressacavo</td><td>Per l'HX711 e l'ESP32, accanto al piano.</td></tr>
+<tr><td>–</td><td>Filo sottile, stagno, guaina termorestringente</td><td>Per saldare i collegamenti; protegge le saldature.</td></tr>
+</table>
+
+<h2>Verifica prima di forare e saldare</h2>
+<ol>
+<li><b>Fili.</b> Per ogni cella misura la resistenza tra le tre coppie di fili: due coppie danno circa lo stesso valore e la terza circa il doppio. Il filo in comune alle due coppie "metà" è il centrale (C): segnalo con un po' di nastro. Le 8 celle devono dare valori simili (±5%).</li>
+<li><b>Misure.</b> Con il calibro misura lunghezza e larghezza della cella, diametro e passo dei fori, altezza del piedino. Servono per scegliere viti e distanziali e per correggere lo schizzo.</li>
+<li><b>Calotte nere.</b> Guarda i 2 video dell'annuncio prima di montarle: dalla foto non è chiaro come vadano agganciate.</li>
+<li><b>Prova sul tavolo.</b> Collega le 4 celle come nello schema, accendi l'ESP32 e apri la pagina. Premi con un dito ogni cella: tutte devono far cambiare <code>raw</code> nello stesso verso. Se una va al contrario, scambia rosso e nero di quella cella. Solo quando funziona taglia e fora le piastre.</li>
+</ol>
+
+<h2>Montaggio</h2>
+<ol>
+<li>Taglia le due piastre 360 × 260 mm e smussa gli spigoli.</li>
+<li>Segna sulla base le posizioni delle 4 celle come nella vista dall'alto: lato fisso verso l'esterno, piedino verso l'interno, a 224 × 180 mm tra i piedini.</li>
+<li>Avvita ogni cella con il distanziale da 3 mm sotto il lato fisso. Verifica che il lato libero sia sollevato dalla base di circa 3 mm.</li>
+<li>Monta i supporti/piedini neri sul lato libero seguendo le istruzioni del kit.</li>
+<li>Controlla che i 4 piedini siano alla stessa altezza (±0,3 mm); se serve aggiungi lamierini sotto il distanziale.</li>
+<li>Appoggia la piastra superiore sopra i 4 piedini, senza fissarla. Incolla gli angolari di guida attorno all'impronta della tanica e i piedini in gomma sotto la base.</li>
+<li>Salda e collega i fili come nello schema; fissa i cavi alla base con un'ansa morbida, senza tirare la piastra superiore.</li>
+</ol>
+
+<h2>Prove prima dell'uso</h2>
+<ol>
+<li><b>Prova d'angolo.</b> Con il firmware acceso e la pagina aperta, premi a mano ognuno dei 4 angoli: il valore <code>raw</code> deve cambiare <b>nello stesso verso</b> per tutti. Se un angolo va al contrario, scambia rosso e nero di quella cella.</li>
+<li><b>Prova di ripetibilità.</b> Appoggia e togli un peso noto (per esempio una bottiglia da 1,5 L): il valore deve tornare a quello di prima entro pochi grammi.</li>
+<li><b>Tara.</b> A tanica vuota premi "Imposta vuota", poi riempi e premi "Imposta piena". Non servono pesi di taratura.</li>
+</ol>
+
+<div class="warn"><b>Attenzione.</b> Le quote del disegno (lunghezza 55 mm, spessore, diametro delle viti, altezza del piedino) sono indicative: prendi le misure con il calibro quando arriva il kit e adatta distanziali e viti. Non stringere le viti oltre la profondità dei fori filettati e non appoggiare nulla tra le due piastre.</div>
+</body></html>
