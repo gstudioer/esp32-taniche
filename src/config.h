@@ -6,9 +6,9 @@
 #define WIFI_SSID_DEFAULT  "NOME_RETE_WIFI"
 #define WIFI_PASS_DEFAULT  "PASSWORD_WIFI"
 
-// Accesso alla pagina (la password si cambia poi da Impostazioni).
-#define WEB_USER           "admin"
-#define WEB_PASS_DEFAULT   "CAMBIAMI"
+// PIN di accesso alla pagina (4-8 cifre). Si cambia poi da Impostazioni:
+// il nuovo PIN resta salvato nella scheda e questo valore non serve piu'.
+#define WEB_PIN_DEFAULT    "6459"
 
 #define HOSTNAME           "taniche"                       // http://taniche.local
 #define TZ_INFO            "CET-1CEST,M3.5.0,M10.5.0/3"    // Italia (ora legale automatica)

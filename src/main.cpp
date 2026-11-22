@@ -1,7 +1,7 @@
 // G-Studio Tank Level - ESP32 (ESP-WROOM-32)
 // Monitora fino a 4 taniche: ognuna su 4 celle di carico half-bridge + 1 HX711.
-// Pagina web protetta da password, livello in %, tara/"pieno", allarme di livello
-// minimo, registro dei riempimenti e avvisi su Telegram.
+// Pagina web protetta da PIN, livello in %, tara/"pieno", allarme di livello
+// minimo, registro dei riempimenti, logger dei livelli e avvisi su Telegram.
 #include <Arduino.h>
 #include <ESPmDNS.h>
 #include <HTTPClient.h>
@@ -44,7 +44,10 @@ static Config cfg;
 static tl::RefillLog refillLog;
 static WebServer server(80);
 static Preferences prefs;
-static String webPass;
+static String webPin;                 // PIN di accesso (4-8 cifre)
+static String sessionToken;           // chiave data al browser dopo il PIN; resta valida anche dopo un riavvio
+static uint8_t pinFails = 0;
+static uint32_t pinLockUntil = 0;
 
 // ----------------------------------------------------------------- utilita'
 static String jstr(const String& s) { return String(jl::quote(s.c_str()).c_str()); }
@@ -215,6 +218,80 @@ static void readSensors() {
   }
 }
 
+// ----------------------------------------------------------------- logger
+// /levels.csv: "epoch,tanica,livello" ogni 15 minuti. /events.csv: "epoch,tipo,argomento"
+// (boot = scheda accesa, con l'ora dell'ultimo segno di vita; alarm, rem, back = tanica sollevata/rimessa).
+// I file si accorciano da soli (si butta la meta' piu' vecchia) quando superano il limite.
+constexpr uint32_t SAMPLE_MS = 15UL * 60UL * 1000UL;
+constexpr uint32_t ALIVE_MS = 5UL * 60UL * 1000UL;
+constexpr size_t LEVELS_MAX_BYTES = 90000;
+constexpr size_t EVENTS_MAX_BYTES = 12000;
+static float lastPct[MAX_TANKS] = {-1, -1, -1, -1};   // ultimo livello salvato: si vede subito dopo un riavvio
+static uint32_t bootLastAlive = 0;                     // ultimo segno di vita prima di questo avvio (0 = ignoto)
+static bool bootEventPending = true;
+static uint32_t lastSampleMs = 0, lastAliveMs = 0;
+static bool sampledOnce = false, aliveOnce = false;
+
+static void trimFile(const char* path, size_t maxBytes) {
+  File f = LittleFS.open(path, "r");
+  if (!f) return;
+  if ((size_t)f.size() <= maxBytes) { f.close(); return; }
+  File o = LittleFS.open("/tmp.csv", "w");
+  if (!o) { f.close(); return; }
+  f.seek(f.size() / 2);
+  f.readStringUntil('\n');                            // salta la riga tagliata a meta'
+  uint8_t buf[256];
+  int n;
+  while ((n = f.read(buf, sizeof buf)) > 0) o.write(buf, n);
+  f.close();
+  o.close();
+  LittleFS.remove(path);
+  LittleFS.rename("/tmp.csv", path);
+}
+
+static void appendLine(const char* path, const String& line, size_t maxBytes) {
+  File f = LittleFS.open(path, "a");
+  if (!f) return;
+  f.print(line);
+  f.close();
+  trimFile(path, maxBytes);
+}
+
+static void logEvent(const char* kind, long arg) {
+  const uint32_t ep = epochNow();
+  if (!ep) return;                                     // ora non ancora sincronizzata
+  appendLine("/events.csv", String(ep) + "," + kind + "," + String(arg) + "\n", EVENTS_MAX_BYTES);
+}
+
+static void logSample() {
+  const uint32_t ep = epochNow();
+  if (!ep) return;
+  String lines;
+  for (int i = 0; i < MAX_TANKS; i++) {
+    const Tank& t = tanks[i];
+    if (!cfg.active[i] || !t.hasValue) continue;
+    float p = tankPercent(i);
+    if (t.presence.removed) p = t.presence.stable;     // tanica sollevata: vale l'ultimo livello noto
+    if (p < 0) continue;
+    lines += String(ep) + "," + String(i) + "," + String(p, 1) + "\n";
+    lastPct[i] = p;
+    prefs.putFloat((String("lp") + i).c_str(), p);
+  }
+  if (lines.length()) appendLine("/levels.csv", lines, LEVELS_MAX_BYTES);
+  sampledOnce = true;
+  lastSampleMs = millis();
+}
+
+// Ogni 2 s: scrive il log quando e' ora (e dopo l'avvio, appena c'e' l'ora esatta).
+static void loggerTick() {
+  const uint32_t ep = epochNow();
+  if (!ep) return;
+  const uint32_t now = millis();
+  if (bootEventPending) { bootEventPending = false; logEvent("boot", (long)bootLastAlive); }
+  if (!aliveOnce || now - lastAliveMs >= ALIVE_MS) { aliveOnce = true; lastAliveMs = now; prefs.putUInt("alive", ep); }
+  if ((!sampledOnce && now > 10000) || (sampledOnce && now - lastSampleMs >= SAMPLE_MS)) logSample();
+}
+
 // Ogni 2 s: allarmi di livello minimo e riconoscimento dei riempimenti.
 static void slowTick() {
   const uint32_t now = millis();
@@ -226,11 +303,12 @@ static void slowTick() {
     // Tanica sollevata dal piano: niente allarme e niente riempimenti finche' non torna.
     const bool rem = t.hasValue && tl::tankRemoved(t.filtered, t.emptyRaw, t.fullRaw, t.tared, t.calibrated);
     const int pe = t.presence.update(p, rem);
-    if (pe == 1) t.refill.reset();
-    if (pe == 2 && t.presence.stable >= 0) t.refill.seed(t.presence.stable, now);
+    if (pe == 1) { t.refill.reset(); logEvent("rem", i); }
+    if (pe == 2) { logEvent("back", i); if (t.presence.stable >= 0) t.refill.seed(t.presence.stable, now); }
     if (rem) { t.alarm.active = false; continue; }
 
     if (t.alarm.update(cfg.aon[i], p, (float)cfg.amin[i])) {
+      logEvent("alarm", i);
       queueTelegram("⚠ " + cfg.names[i] + ": livello " + String(p, 0) + "% (soglia " + String(cfg.amin[i]) + "%)");
     }
 
@@ -238,6 +316,7 @@ static void slowTick() {
     if (t.refill.update(p, now, ev)) {
       refillLog.add((uint8_t)i, ev.from, ev.to, epochNow(), now);
       saveLog();
+      logSample();
       if (cfg.tgrefill) {
         String lit = String((ev.to - ev.from) * cfg.cap[i] / 100.0f, 1);
         lit.replace(".", ",");
@@ -248,16 +327,39 @@ static void slowTick() {
 }
 
 // -------------------------------------------------------------- pagine web
+// CORS: serve a chi apre una copia della pagina dal computer (file) invece che dalla scheda.
+// Va chiamato una sola volta per risposta (auth() lo fa per tutte le richieste protette).
+static void sendCors() {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
+  server.sendHeader("Access-Control-Allow-Headers", "X-Token, Content-Type");
+  server.sendHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+}
+
+static String newToken() {
+  char b[33];
+  for (int k = 0; k < 4; k++) snprintf(b + k * 8, 9, "%08x", (unsigned)esp_random());
+  return String(b);
+}
+
+static bool tokenOk() {
+  const String t = server.header("X-Token");
+  if (t.length() == 0 || t.length() != sessionToken.length()) return false;
+  uint8_t diff = 0;
+  for (size_t k = 0; k < t.length(); k++) diff |= (uint8_t)(t[k] ^ sessionToken[k]);
+  return diff == 0;
+}
+
 static bool auth() {
-  if (server.authenticate(WEB_USER, webPass.c_str())) return true;
-  server.requestAuthentication(BASIC_AUTH, "G-Studio Tank Level");
+  sendCors();
+  if (tokenOk()) return true;
+  server.send(401, "application/json", "{\"error\":\"pin\"}");
   return false;
 }
 
 static void sendJson(int code, const String& s) { server.send(code, "application/json", s); }
 
+// La pagina si scarica senza PIN (non contiene dati): i dati e i comandi chiedono il PIN.
 static void handleRoot() {
-  if (!auth()) return;
   File f = LittleFS.open("/index.html", "r");
   if (!f) {
     server.send(500, "text/plain", "index.html mancante: carica il filesystem con 'pio run -t uploadfs'.");
@@ -275,9 +377,13 @@ static void handleStatus() {
     float p = cfg.active[i] ? tankPercent(i) : -1.0f;
     const bool rem = cfg.active[i] && t.presence.removed;
     if (rem) p = t.presence.stable;       // mostra l'ultimo livello noto
+    // appena riacceso: la misura non c'e' ancora, si mostra l'ultimo livello salvato
+    const bool stale = cfg.active[i] && !t.hasValue && lastPct[i] >= 0;
+    if (stale) p = lastPct[i];
     s += String(i ? "," : "") + "{\"percent\":" + String(p < 0 ? -1.0f : roundf(p * 10) / 10, 1);
     s += ",\"raw\":" + String((long)t.filtered);
     s += String(",\"removed\":") + (rem ? "true" : "false");
+    s += String(",\"stale\":") + (stale ? "true" : "false");
     s += String(",\"tared\":") + (t.tared ? "true" : "false");
     s += String(",\"calibrated\":") + (t.calibrated ? "true" : "false");
     s += String(",\"alarm\":") + ((cfg.aon[i] && t.alarm.active) ? "true" : "false") + "}";
@@ -355,16 +461,61 @@ static void handleLogClear() {
   server.send(200, "text/plain", "ok");
 }
 
+static bool allDigits(const std::string& s) {
+  if (s.empty()) return false;
+  for (char c : s) if (c < '0' || c > '9') return false;
+  return true;
+}
+
+// Accesso con PIN: dopo 5 errori di fila si aspetta 60 secondi.
+static void handleLogin() {
+  sendCors();
+  const uint32_t now = millis();
+  if (pinLockUntil && (int32_t)(pinLockUntil - now) > 0) {
+    sendJson(429, "{\"wait\":" + String((pinLockUntil - now) / 1000 + 1) + "}");
+    return;
+  }
+  std::string pin;
+  jl::getStr(server.arg("plain").c_str(), "pin", pin);
+  if (pin.size() > 0 && String(pin.c_str()) == webPin) {
+    pinFails = 0;
+    pinLockUntil = 0;
+    sendJson(200, "{\"token\":\"" + sessionToken + "\"}");
+    return;
+  }
+  if (++pinFails >= 5) { pinFails = 0; pinLockUntil = now + 60000UL; }
+  sendJson(401, "{\"error\":\"pin\"}");
+}
+
+// Cambio PIN: serve quello attuale. Il nuovo PIN cambia anche la chiave: gli altri browser devono rifare l'accesso.
 static void handlePassword() {
   if (!auth()) return;
   const String body = server.arg("plain");
   std::string oldp, newp;
   jl::getStr(body.c_str(), "old", oldp);
   jl::getStr(body.c_str(), "new", newp);
-  if (String(oldp.c_str()) != webPass) { server.send(403, "text/plain", "password errata"); return; }
-  if (newp.size() < 6 || newp.size() > 64) { server.send(400, "text/plain", "da 6 a 64 caratteri"); return; }
-  webPass = String(newp.c_str());
-  prefs.putString("pw", webPass);
+  if (String(oldp.c_str()) != webPin) { server.send(403, "text/plain", "PIN errato"); return; }
+  if (!allDigits(newp) || newp.size() < 4 || newp.size() > 8) { server.send(400, "text/plain", "da 4 a 8 cifre"); return; }
+  webPin = String(newp.c_str());
+  sessionToken = newToken();
+  prefs.putString("pin", webPin);
+  prefs.putString("tok", sessionToken);
+  sendJson(200, "{\"token\":\"" + sessionToken + "\"}");
+}
+
+// Logger: i file si scaricano cosi' come sono (testo CSV).
+static void streamCsv(const char* path) {
+  if (!auth()) return;
+  File f = LittleFS.open(path, "r");
+  if (!f) { server.send(200, "text/plain", ""); return; }
+  server.streamFile(f, "text/plain");
+  f.close();
+}
+
+static void handleLoggerClear() {
+  if (!auth()) return;
+  LittleFS.remove("/levels.csv");
+  LittleFS.remove("/events.csv");
   server.send(200, "text/plain", "ok");
 }
 
@@ -422,7 +573,11 @@ void setup() {
 
   if (!LittleFS.begin(true)) Serial.println("LittleFS: errore");
   prefs.begin("taniche", false);
-  webPass = prefs.getString("pw", WEB_PASS_DEFAULT);
+  webPin = prefs.getString("pin", WEB_PIN_DEFAULT);
+  sessionToken = prefs.getString("tok", "");
+  if (sessionToken.length() != 32) { sessionToken = newToken(); prefs.putString("tok", sessionToken); }
+  bootLastAlive = prefs.getUInt("alive", 0);
+  for (int i = 0; i < MAX_TANKS; i++) lastPct[i] = prefs.getFloat((String("lp") + i).c_str(), -1);
   loadConfig();
   loadTanks();
   loadLog();
@@ -444,9 +599,18 @@ void setup() {
   server.on("/api/log", HTTP_GET, handleLogGet);
   server.on("/api/log.csv", HTTP_GET, handleLogCsv);
   server.on("/api/log/clear", HTTP_POST, handleLogClear);
+  server.on("/api/login", HTTP_POST, handleLogin);
   server.on("/api/password", HTTP_POST, handlePassword);
+  server.on("/api/levels", HTTP_GET, [] { streamCsv("/levels.csv"); });
+  server.on("/api/events", HTTP_GET, [] { streamCsv("/events.csv"); });
+  server.on("/api/logger/clear", HTTP_POST, handleLoggerClear);
   server.on("/api/telegram/test", HTTP_POST, handleTelegramTest);
-  server.onNotFound([] { server.send(404, "text/plain", "Non trovato"); });
+  server.onNotFound([] {
+    if (server.method() == HTTP_OPTIONS) { sendCors(); server.send(204); return; }   // richiesta preliminare (CORS)
+    server.send(404, "text/plain", "Non trovato");
+  });
+  static const char* wantedHeaders[] = {"X-Token"};
+  server.collectHeaders(wantedHeaders, 1);
   server.begin();
 }
 
@@ -455,6 +619,6 @@ void loop() {
   server.handleClient();
   const uint32_t now = millis();
   if (now - lastRead >= 100) { lastRead = now; readSensors(); }
-  if (now - lastSlow >= 2000) { lastSlow = now; slowTick(); }
+  if (now - lastSlow >= 2000) { lastSlow = now; slowTick(); loggerTick(); }
   telegramPump();
 }

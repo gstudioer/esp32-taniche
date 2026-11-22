@@ -1,6 +1,6 @@
 # G-Studio Tank Level (ESP32)
 
-Monitora fino a **4 taniche d'acqua** (ora 2 attive): ogni tanica sta su un piano con **4 celle di carico half-bridge** collegate a **1 HX711**. Pagina web protetta da password con livello in %, tara e "pieno", allarme di livello minimo, registro dei riempimenti e avvisi su Telegram.
+Monitora fino a **4 taniche d'acqua** (ora 2 attive): ogni tanica sta su un piano con **4 celle di carico half-bridge** collegate a **1 HX711**. Pagina web protetta da PIN con livello in %, tara e "pieno", allarme di livello minimo, registro dei riempimenti e avvisi su Telegram.
 
 ## Cosa serve
 - 1 × ESP32 classica (ESP-WROOM-32, es. DevKit o ideaspark con OLED), alimentata a 5 V / almeno 1 A con un buon alimentatore USB
@@ -28,7 +28,7 @@ I pin si cambiano in `src/config.h`. Evita 6-11 (flash), 0/2/12/15 (avvio), 1/3 
 4. Carica la pagina web: `pio run -t uploadfs`
 5. Apri il monitor seriale (`pio device monitor`) per leggere l'indirizzo, poi vai su `http://taniche.local` oppure all'indirizzo IP indicato.
 
-Accesso: utente `admin`, password `CAMBIAMI` (cambiala subito da Impostazioni).
+Accesso: schermata con **PIN** (iniziale `6459`, definito in `src/config.h`). Si cambia da Impostazioni (4-8 cifre) e il nuovo PIN resta salvato nella scheda. Dopo 5 errori di fila si aspetta 60 secondi. Il PIN viaggia in chiaro sulla rete di casa (HTTP): protegge da chi capita sulla pagina, non da chi ascolta la rete.
 
 Per programmare serve un cavo micro-USB **dati** (non di sola ricarica). Se la scheda non si carica, tieni premuto BOOT mentre parte il caricamento.
 
@@ -71,3 +71,12 @@ Verificato: la logica (percentuale, allarme, riempimenti, JSON) con le prove sop
 - *Letture che oscillano*: alimentatore scadente, cavi lunghi o piano non rigido; aggiungi 100 µF + 100 nF vicino all'HX711.
 - *Un angolo del piano fa variare `raw` al contrario*: scambia rosso e nero di quella cella.
 - *Tanica 3 o 4 non risponde*: servono altre 4 celle e un HX711 sui pin della tabella.
+
+
+## Online / offline e logger
+- **Pallino verde/rosso** sotto il titolo: verde = la scheda risponde, rosso = offline. Da offline la pagina continua a mostrare **l'ultimo livello** di ogni tanica con l'ora dell'ultimo dato (lo ricorda il browser).
+- **Se la pagina è già aperta** quando togli corrente, resta aperta e passa a "Offline" dopo pochi secondi.
+- **Se la scheda è spenta e la pagina non è aperta** non può caricarsi dalla scheda. Per vedere l'ultimo livello anche in quel caso, salva `data/index.html` sul computer o sul telefono e aprilo da lì: in Impostazioni scrivi l'indirizzo della scheda (default `http://taniche.local`).
+- **Alla riaccensione** la scheda mostra subito l'ultimo livello salvato (segnato "dato memorizzato") finché non ha una lettura nuova.
+- **Logger** (pulsante 📈): un punto ogni 15 minuti per tanica (circa 3 settimane di storia), grafico di 24 ore / 7 giorni / tutto, ed elenco di eventi: scheda accesa (con l'ora dell'ultimo segno di vita, quindi quanto è mancata la corrente), allarmi, tanica sollevata e rimessa. Si esporta in CSV. I file sono nella memoria della scheda (`/levels.csv`, `/events.csv`) e si accorciano da soli. L'ora esatta arriva da internet (NTP): senza rete non si scrive il log.
+- L'ultimo segno di vita si salva ogni 5 minuti: la durata di uno spegnimento ha quindi un'imprecisione di pochi minuti.
