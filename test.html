@@ -37,6 +37,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .leg{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;margin:6px 0}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
 .btns button.sel{background:#0369a1}
+.fld select{flex:1;min-width:140px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px;font-size:.9rem}
 button:active{background:#475569}
 small{display:block;margin-top:8px;color:#94a3b8;min-height:2.4em;font-size:clamp(.65rem,2vw,.85rem);overflow-wrap:anywhere}
 .gear{flex:none;width:clamp(38px,9vw,48px);height:clamp(38px,9vw,48px);margin:0;padding:0;display:grid;place-items:center;font-size:1.35rem;background:#1e293b;border:1px solid #334155;border-radius:12px}
@@ -80,10 +81,12 @@ dialog h4{margin:14px 0 6px;font-size:.95rem}
 <h3>📈 Storico livelli</h3>
 <div class="btns"><button type="button" data-r="1">24 ore</button><button type="button" data-r="7">7 giorni</button><button type="button" data-r="0">Tutto</button></div>
 <div id="chart"></div><div id="leg" class="leg"></div><p id="hmsg" class="mut"></p>
-<h4>Eventi <span class="mut">(accensioni, allarmi, tanica sollevata)</span></h4>
+<h4>Eventi <span class="mut">(riempimenti, accensioni, allarmi)</span></h4>
+<div class="fld"><select id="evd" aria-label="Periodo degli eventi"><option value="1">Ultimo giorno</option><option value="3">Ultimi 3 giorni</option><option value="7" selected>Ultimi 7 giorni</option><option value="30">Ultimi 30 giorni</option><option value="0">Tutti</option></select><select id="evt" aria-label="Tipo di evento"><option value="all">Tutti gli eventi</option><option value="fill">Solo riempimenti</option><option value="other">Allarmi e accensioni</option></select></div>
+<p id="evs" class="mut"></p>
 <div id="ev" class="log"></div>
 <div class="btns"><button type="button" id="lvcsv">Esporta livelli</button><button type="button" id="evcsv">Esporta eventi</button><button type="button" id="lvclr">Cancella storico</button></div>
-<p class="mut">Un punto ogni 15 minuti. Si conservano circa 3 settimane per 2 taniche.</p>
+<p class="mut">Un punto ogni 15 minuti (circa 3 settimane per 2 taniche). Quando il livello sale è stata aggiunta acqua: oltre il 10% è un <b>riempimento</b> (●), tra il 3% e il 10% un <b>rabbocco</b> (○). L'ora è approssimata (±15 min).</p>
 <button value="close">Chiudi</button>
 </form></dialog>
 <dialog id="set"><form method="dialog">
@@ -111,7 +114,7 @@ dialog h4{margin:14px 0 6px;font-size:.95rem}
 <script>
 // ANTEPRIMA: finta scheda nel browser (PIN 6459). Il bottone in basso simula lo spegnimento.
 (()=>{const T='anteprima0123456789abcdef01234567';let PIN='6459',down=false,tick=0,pct=[72,35,0,0];
-const now=Math.floor(Date.now()/1000);let lv='';for(let k=0;k<96*3;k++){const t=now-(96*3-k)*900;lv+=t+',0,'+(80-k*0.2+((k%40)>30?25:0)).toFixed(1)+'\n'+t+',1,'+(60-k*0.1).toFixed(1)+'\n'}
+const now=Math.floor(Date.now()/1000);let lv='';for(let k=0;k<96*3;k++){const t=now-(96*3-k)*900;lv+=t+',0,'+(80-k*0.2+((k%40)>30?25:0)).toFixed(1)+'\n'+t+',1,'+(60-k*0.1+(k>=120?14:0)+(k>=200?6:0)).toFixed(1)+'\n'}
 const ev=(now-86400)+',boot,'+(now-90000)+'\n'+(now-5000)+',rem,0\n'+(now-4000)+',back,0\n'+(now-3000)+',alarm,1\n';
 const J=(o,c=200)=>new Response(JSON.stringify(o),{status:c,headers:{'Content-Type':'application/json'}});
 window.fetch=async(u,o={})=>{const path=String(u).replace(/^https?:\/\/[^/]+/,'');
@@ -406,7 +409,23 @@ el('lockf').onsubmit=async e=>{e.preventDefault();const pin=el('pin').value.trim
 const COL=['#38bdf8','#34d399','#fbbf24','#f472b6'];
 let HR=1;
 const csvRows=t=>t.split('\n').filter(Boolean).map(l=>l.split(','));
-function drawChart(rows){
+// Riempimenti dal livello: quando sale, e' stata aggiunta acqua. Piu' del 10% = riempimento, 3-10% = rabbocco, meno = rumore.
+const FILL_PCT=10,TOP_PCT=3;
+let HDATA={rows:[],evs:[],fills:[]};
+function findFills(rows){
+ const out=[];
+ for(let i=0;i<MAX;i++){
+  const pts=rows.filter(x=>x.i==i);let k=1;
+  while(k<pts.length){
+   if(pts[k].p-pts[k-1].p>=2){                                   // inizia una salita
+    const s0=k-1;let e=k;while(e+1<pts.length&&pts[e+1].p-pts[e].p>=1)e++;
+    const d=pts[e].p-pts[s0].p;
+    if(d>=TOP_PCT)out.push({t:pts[e].t,i,from:pts[s0].p,to:pts[e].p,d,cat:d>FILL_PCT?'fill':'top'});
+    k=e+1}else k++}}
+ return out.sort((a,b)=>a.t-b.t)}
+function drawChart(){
+ const rows=HDATA.rows;
+ document.querySelectorAll('#hist [data-r]').forEach(b=>b.classList.toggle('sel',+b.dataset.r===HR));
  const now=Date.now()/1000,from=HR?now-HR*86400:(rows.length?rows[0].t:now-1),rs=rows.filter(x=>x.t>=from),ids=activeIds();
  const W=600,Hh=220,L=34,R=10,T=10,B=24,pw=W-L-R,ph=Hh-T-B,t1=Math.max(now,rs.length?rs[rs.length-1].t:now),t0=HR?from:Math.min(from,t1-1);
  const X=t=>L+(t-t0)/(t1-t0||1)*pw,Y=p=>T+(100-p)/100*ph;
@@ -416,31 +435,44 @@ function drawChart(rows){
  ids.forEach(i=>{let pts=rs.filter(x=>x.i==i);const step=Math.ceil(pts.length/500);if(step>1)pts=pts.filter((_,k)=>k%step==0);
   if(pts.length>1)g+=`<polyline fill="none" stroke="${COL[i]}" stroke-width="2" stroke-linejoin="round" points="${pts.map(x=>X(x.t).toFixed(1)+','+Y(x.p).toFixed(1)).join(' ')}"/>`;
   else if(pts.length==1)g+=`<circle cx="${X(pts[0].t).toFixed(1)}" cy="${Y(pts[0].p).toFixed(1)}" r="3.5" fill="${COL[i]}"/>`});
+ HDATA.fills.filter(f=>f.t>=from&&ids.includes(f.i)).forEach(f=>{const cx=X(f.t).toFixed(1),cy=Y(f.to).toFixed(1);
+  g+=f.cat=='fill'?`<circle cx="${cx}" cy="${cy}" r="5.5" fill="${COL[f.i]}" stroke="#fff" stroke-width="1.5"><title>Riempimento +${f.d.toFixed(0)}%</title></circle>`
+                  :`<circle cx="${cx}" cy="${cy}" r="4" fill="#0f172a" stroke="${COL[f.i]}" stroke-width="2"><title>Rabbocco +${f.d.toFixed(0)}%</title></circle>`});
  el('chart').innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Storico dei livelli">${g}</svg>`;
- el('leg').innerHTML=ids.map(i=>`<span><i style="background:${COL[i]}"></i>${esc(cfg.names[i])}</span>`).join('');
- return rs.length}
-function renderEv(rows){
- const nm=i=>esc(cfg.names[+i]||'Tanica '+(+i+1));
- const txt=r=>{const k=r[1],a=r[2];return k=='boot'?'🔌 Scheda accesa'+(+a?' (era spenta dalle '+fmt(+a)+')':''):k=='alarm'?'⚠ '+nm(a)+' sotto soglia':k=='rem'?'⬆ '+nm(a)+' sollevata':k=='back'?'⬇ '+nm(a)+' rimessa':esc(k)};
- const Lr=rows.slice(-60).reverse();
- el('ev').innerHTML=Lr.length?Lr.map(r=>`<div class="le"><b>${fmt(+r[0])}</b> · ${txt(r)}</div>`).join(''):'<div class="mut">Nessun evento.</div>'}
+ el('leg').innerHTML=ids.map(i=>`<span><i style="background:${COL[i]}"></i>${esc(cfg.names[i])}</span>`).join('')+'<span>● riempimento</span><span>○ rabbocco</span>';
+ el('hmsg').textContent=rs.length?'':'Ancora nessun dato: il primo punto arriva pochi minuti dopo l\'accensione.'}
+// elenco eventi: eventi della scheda + riempimenti riconosciuti, con filtro per giorni e tipo
+function evList(){
+ const nm=i=>esc(cfg.names[+i]||'Tanica '+(+i+1)),days=+el('evd').value,type=el('evt').value;
+ const cut=days?Date.now()/1000-days*86400:0,lit=f=>f.d*(cfg.cap[f.i]||0)/100;
+ let items=HDATA.evs.map(e=>({t:e.t,kind:'other',i:e.k=='boot'?-1:+e.a,
+  txt:e.k=='boot'?'🔌 Scheda accesa'+(+e.a?' (era spenta dalle '+fmt(+e.a)+')':''):e.k=='alarm'?'⚠ '+nm(e.a)+' sotto soglia':e.k=='rem'?'⬆ '+nm(e.a)+' sollevata':e.k=='back'?'⬇ '+nm(e.a)+' rimessa':esc(e.k)}));
+ items=items.concat(HDATA.fills.map(f=>({t:f.t,kind:'fill',f,i:f.i,
+  txt:(f.cat=='fill'?'💧 <b>Riempimento</b> · ':'💧 Rabbocco · ')+nm(f.i)+' '+f.from.toFixed(0)+'% → '+f.to.toFixed(0)+'% (+'+f.d.toFixed(0)+'%'+(cfg.cap[f.i]?' ≈ +'+lit(f).toFixed(1).replace('.',',')+' L':'')+')'})));
+ return items.filter(x=>x.t>=cut&&(type=='all'||(type=='fill'?x.kind=='fill':x.kind=='other'))).sort((a,b)=>a.t-b.t)}
+function renderEv(){
+ const L=evList(),fl=L.filter(x=>x.kind=='fill'),big=fl.filter(x=>x.f.cat=='fill'),litTot=fl.reduce((a,x)=>a+x.f.d*(cfg.cap[x.f.i]||0)/100,0);
+ el('evs').textContent=fl.length||L.length?(big.length+(big.length==1?' riempimento, ':' riempimenti, ')+(fl.length-big.length)+(fl.length-big.length==1?' rabbocco':' rabbocchi')+(litTot?' · circa +'+litTot.toFixed(1).replace('.',',')+' L':'')):'';
+ el('ev').innerHTML=L.length?[...L].reverse().slice(0,200).map(x=>`<div class="le"><b>${fmt(x.t)}</b> · ${x.txt}</div>`).join(''):'<div class="mut">Nessun evento nel periodo.</div>'}
 async function loadHist(){
- document.querySelectorAll('#hist [data-r]').forEach(b=>b.classList.toggle('sel',+b.dataset.r===HR));
- const m=el('hmsg');m.textContent='Caricamento…';
+ el('hmsg').textContent='Caricamento…';
  try{const r=await api('/api/levels');if(!r.ok)throw 0;
   const rows=csvRows(await r.text()).map(a=>({t:+a[0],i:+a[1],p:+a[2]})).filter(x=>x.t>0&&x.i<MAX);
-  const n=drawChart(rows);m.textContent=n?'':'Ancora nessun dato: il primo punto arriva pochi minuti dopo l\'accensione.'}
- catch(e){el('chart').innerHTML='';el('leg').innerHTML='';m.textContent='Lo storico si legge solo con la scheda online.'}
- try{const r=await api('/api/events');if(r.ok)renderEv(csvRows(await r.text()));else el('ev').innerHTML=''}catch(e){el('ev').innerHTML=''}}
+  HDATA.rows=rows;HDATA.fills=findFills(rows);drawChart()}
+ catch(e){HDATA.rows=[];HDATA.fills=[];el('chart').innerHTML='';el('leg').innerHTML='';el('hmsg').textContent='Lo storico si legge solo con la scheda online.'}
+ try{const r=await api('/api/events');HDATA.evs=r.ok?csvRows(await r.text()).map(a=>({t:+a[0],k:a[1],a:a[2]})):[]}catch(e){HDATA.evs=[]}
+ renderEv()}
 async function dl(path,name,conv){
  try{const r=await api(path);if(!r.ok)throw 0;let t=await r.text();if(conv)t=conv(t);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=name;a.click()}
  catch(e){alert('Scarico non riuscito: la scheda deve essere online.')}}
 const iso=t=>{const d=new Date(t*1000),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())};
 el('lvcsv').onclick=()=>dl('/api/levels','livelli.csv',t=>'data;tanica;livello_%\n'+csvRows(t).map(a=>iso(+a[0])+';'+(cfg.names[+a[1]]||('Tanica '+(+a[1]+1)))+';'+a[2].replace('.',',')).join('\n'));
-el('evcsv').onclick=()=>dl('/api/events','eventi.csv',t=>'data;evento;tanica_o_ora\n'+csvRows(t).map(a=>iso(+a[0])+';'+a[1]+';'+a[2]).join('\n'));
+el('evcsv').onclick=()=>{const rows=evList().map(x=>[iso(x.t),x.kind=='fill'?(x.f.cat=='fill'?'riempimento':'rabbocco'):'evento',x.i>=0?(cfg.names[x.i]||''):'',x.kind=='fill'?x.f.from.toFixed(0):'',x.kind=='fill'?x.f.to.toFixed(0):'',x.kind=='fill'&&cfg.cap[x.f.i]?(x.f.d*cfg.cap[x.f.i]/100).toFixed(1).replace('.',','):'',x.kind=='fill'?'':x.txt.replace(/<[^>]+>/g,'')].join(';'));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['data;tipo;tanica;da_%;a_%;litri;nota\n'+rows.join('\n')],{type:'text/csv'}));a.download='eventi.csv';a.click()};
 el('lvclr').onclick=async()=>{if(confirm('Cancellare lo storico dei livelli e gli eventi?')){try{await api('/api/logger/clear',{method:'POST'})}catch(e){}loadHist()}};
-document.querySelectorAll('#hist [data-r]').forEach(b=>b.onclick=()=>{HR=+b.dataset.r;loadHist()});
+document.querySelectorAll('#hist [data-r]').forEach(b=>b.onclick=()=>{HR=+b.dataset.r;drawChart()});
+el('evd').onchange=renderEv;el('evt').onchange=renderEv;
 el('hbtn').onclick=()=>{loadHist();el('hist').showModal()};
 el('hist').addEventListener('click',e=>{if(e.target===el('hist'))el('hist').close()});
 if(location.protocol==='file:'){el('basebox').hidden=false;el('baseurl').value=BASE;
