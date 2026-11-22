@@ -35,6 +35,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #lockmsg{color:#fbbf24;min-height:1.2em;font-size:.85rem;margin:6px 0 0}
 .chart{width:100%;height:auto;max-height:none;background:#0f172a;border:1px solid #334155;border-radius:8px}
 .leg{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;margin:6px 0}
+.ch{margin:8px 0}.chh{font-size:.9rem;font-weight:600;margin:0 0 4px;display:flex;align-items:center;gap:6px}.chh i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
 .btns button.sel{background:#0369a1}
 .fld select{flex:1;min-width:140px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px;font-size:.9rem}
@@ -403,23 +404,26 @@ function findFills(rows){
     if(d>=TOP_PCT)out.push({t:pts[e].t,i,from:pts[s0].p,to:pts[e].p,d,cat:d>FILL_PCT?'fill':'top'});
     k=e+1}else k++}}
  return out.sort((a,b)=>a.t-b.t)}
+// Un grafico per ogni tanica attiva (stessa scala 0-100 e stesso periodo, cosi' si confrontano)
 function drawChart(){
  const rows=HDATA.rows;
  document.querySelectorAll('#hist [data-r]').forEach(b=>b.classList.toggle('sel',+b.dataset.r===HR));
  const now=Date.now()/1000,from=HR?now-HR*86400:(rows.length?rows[0].t:now-1),rs=rows.filter(x=>x.t>=from),ids=activeIds();
- const W=600,Hh=220,L=34,R=10,T=10,B=24,pw=W-L-R,ph=Hh-T-B,t1=Math.max(now,rs.length?rs[rs.length-1].t:now),t0=HR?from:Math.min(from,t1-1);
+ const W=600,Hh=190,L=34,R=10,T=10,B=24,pw=W-L-R,ph=Hh-T-B,t1=Math.max(now,rs.length?rs[rs.length-1].t:now),t0=HR?from:Math.min(from,t1-1);
  const X=t=>L+(t-t0)/(t1-t0||1)*pw,Y=p=>T+(100-p)/100*ph;
- let g='';for(let k=0;k<=4;k++){const y=Y(k*25);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#334155"/><text x="${L-4}" y="${y+4}" text-anchor="end" font-size="11" fill="#94a3b8">${k*25}</text>`}
  const tf=t=>new Date(t*1000).toLocaleString('it-IT',HR==1?{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit'});
- g+=`<text x="${L}" y="${Hh-6}" font-size="11" fill="#94a3b8">${tf(t0)}</text><text x="${W-R}" y="${Hh-6}" text-anchor="end" font-size="11" fill="#94a3b8">${tf(t1)}</text>`;
- ids.forEach(i=>{let pts=rs.filter(x=>x.i==i);const step=Math.ceil(pts.length/500);if(step>1)pts=pts.filter((_,k)=>k%step==0);
+ el('chart').innerHTML=ids.map(i=>{
+  let g='';for(let k=0;k<=4;k++){const y=Y(k*25);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#334155"/><text x="${L-4}" y="${y+4}" text-anchor="end" font-size="11" fill="#94a3b8">${k*25}</text>`}
+  g+=`<text x="${L}" y="${Hh-6}" font-size="11" fill="#94a3b8">${tf(t0)}</text><text x="${W-R}" y="${Hh-6}" text-anchor="end" font-size="11" fill="#94a3b8">${tf(t1)}</text>`;
+  let pts=rs.filter(x=>x.i==i);const step=Math.ceil(pts.length/500);if(step>1)pts=pts.filter((_,k)=>k%step==0);
   if(pts.length>1)g+=`<polyline fill="none" stroke="${COL[i]}" stroke-width="2" stroke-linejoin="round" points="${pts.map(x=>X(x.t).toFixed(1)+','+Y(x.p).toFixed(1)).join(' ')}"/>`;
-  else if(pts.length==1)g+=`<circle cx="${X(pts[0].t).toFixed(1)}" cy="${Y(pts[0].p).toFixed(1)}" r="3.5" fill="${COL[i]}"/>`});
- HDATA.fills.filter(f=>f.t>=from&&ids.includes(f.i)).forEach(f=>{const cx=X(f.t).toFixed(1),cy=Y(f.to).toFixed(1);
-  g+=f.cat=='fill'?`<circle cx="${cx}" cy="${cy}" r="5.5" fill="${COL[f.i]}" stroke="#fff" stroke-width="1.5"><title>Riempimento +${f.d.toFixed(0)}%</title></circle>`
-                  :`<circle cx="${cx}" cy="${cy}" r="4" fill="#0f172a" stroke="${COL[f.i]}" stroke-width="2"><title>Rabbocco +${f.d.toFixed(0)}%</title></circle>`});
- el('chart').innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Storico dei livelli">${g}</svg>`;
- el('leg').innerHTML=ids.map(i=>`<span><i style="background:${COL[i]}"></i>${esc(cfg.names[i])}</span>`).join('')+'<span>● riempimento</span><span>○ rabbocco</span>';
+  else if(pts.length==1)g+=`<circle cx="${X(pts[0].t).toFixed(1)}" cy="${Y(pts[0].p).toFixed(1)}" r="3.5" fill="${COL[i]}"/>`;
+  HDATA.fills.filter(f=>f.t>=from&&f.i==i).forEach(f=>{const cx=X(f.t).toFixed(1),cy=Y(f.to).toFixed(1);
+   g+=f.cat=='fill'?`<circle cx="${cx}" cy="${cy}" r="5.5" fill="${COL[i]}" stroke="#fff" stroke-width="1.5"><title>Riempimento +${f.d.toFixed(0)}%</title></circle>`
+                   :`<circle cx="${cx}" cy="${cy}" r="4" fill="#0f172a" stroke="${COL[i]}" stroke-width="2"><title>Rabbocco +${f.d.toFixed(0)}%</title></circle>`});
+  const n=HDATA.fills.filter(f=>f.t>=from&&f.i==i&&f.cat=='fill').length;
+  return `<div class="ch"><div class="chh"><i style="background:${COL[i]}"></i>${esc(cfg.names[i])}<span class="mut"> · ${n} ${n==1?'riempimento':'riempimenti'}</span></div><svg class="chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Storico di ${esc(cfg.names[i])}">${g}</svg></div>`}).join('');
+ el('leg').innerHTML='<span>● riempimento (oltre 10%)</span><span>○ rabbocco (3-10%)</span>';
  el('hmsg').textContent=rs.length?'':'Ancora nessun dato: il primo punto arriva pochi minuti dopo l\'accensione.'}
 // elenco eventi: eventi della scheda + riempimenti riconosciuti, con filtro per giorni e tipo
 function evList(){

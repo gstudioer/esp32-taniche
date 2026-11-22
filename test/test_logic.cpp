@@ -98,14 +98,14 @@ int main() {
     tl::Presence q; CHECK(q.update(-1, false) == 0 && q.stable == -1.0f); }
 
   // ---- JSON ----
-  { const char* j = " { \"active\" : [true,false , true], \"names\":[\"Cucina\",\"Ba\\\"gno\\n\",\"\\u00e8\\u20ac\"], "
+  { const char* j = " { \"active\" : [true,false , true], \"names\":[\"Tanica A\",\"Ba\\\"gno\\n\",\"\\u00e8\\u20ac\"], "
                     "\"amin\":[15, 20.5,5], \"cap\":[20,25.5], \"notify\":true, \"tgchat\":\"-100123\", \"x\":{\"a\":[1,2,{\"b\":\"]\"}]}, \"tgon\":false }";
     bool act[4] = {false, true, false, true};
     CHECK(jl::getBoolArray(j, "active", act, 4) == 3);
     CHECK(act[0] && !act[1] && act[2] && act[3]);                        // il quarto non c'e': resta com'era
     std::string n[4]; n[3] = "old";
     CHECK(jl::getStrArray(j, "names", n, 4) == 3);
-    CHECK(n[0] == "Cucina" && n[1] == "Ba\"gno\n" && n[2] == "\xC3\xA8\xE2\x82\xAC" && n[3] == "old");
+    CHECK(n[0] == "Tanica A" && n[1] == "Ba\"gno\n" && n[2] == "\xC3\xA8\xE2\x82\xAC" && n[3] == "old");
     int mn[4] = {1, 1, 1, 1}; jl::getIntArray(j, "amin", mn, 4);
     CHECK(mn[0] == 15 && mn[1] == 20 && mn[2] == 5 && mn[3] == 1);
     float cap[4] = {1, 1, 1, 1}; jl::getFloatArray(j, "cap", cap, 4);
