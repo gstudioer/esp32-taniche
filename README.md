@@ -19,7 +19,7 @@ HX711 alimentati a **3,3 V** dal pin 3V3 dell'ESP32 (mai a 5 V: l'uscita DT arri
 
 I pin si cambiano in `src/config.h`. Evita 6-11 (flash), 0/2/12/15 (avvio), 1/3 (seriale) e 4/5 (OLED della ideaspark). L'HX711 sta sulla piastra, tra le due piastre insieme alle 4 celle: verso la scatola vanno 4 fili (VCC, GND, DT, SCK).
 
-**Tanica sollevata:** se la togli dal piano per riempirla, la lettura scende sotto "vuota" di oltre il 3%: la pagina mostra "tanica rimossa", l'allarme si sospende e, quando la rimetti, il riempimento si registra dal livello che c'era prima di sollevarla.
+**Tanica sollevata:** se la togli dal piano per riempirla, la lettura scende sotto "vuota" di oltre il 3%: la pagina mostra "tanica rimossa", l'allarme si sospende e, quando la rimetti, il riempimento si registra dal livello che c'era prima di sollevarla. Finché è sollevata, i pulsanti "Imposta vuota" e "Imposta piena" sono disattivati (il firmware rifiuta anche la richiesta).
 
 ## Installazione (VS Code + PlatformIO)
 1. Apri questa cartella in VS Code con l'estensione PlatformIO.

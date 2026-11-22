@@ -20,6 +20,7 @@ svg{width:100%;height:auto;max-height:60vh;display:block;touch-action:pan-y}
 @keyframes rip{from{transform:scale(.1);opacity:.9}to{transform:scale(1);opacity:0}}
 .tip{position:absolute;pointer-events:none;background:#0f172a;color:#e0f2fe;border:1px solid #38bdf8;border-radius:6px;padding:2px 8px;font-size:clamp(.75rem,2.2vw,.95rem);opacity:0;transition:opacity .15s;transform:translate(-50%,-150%);white-space:nowrap}
 button{display:block;width:100%;background:#334155;color:#e2e8f0;border:0;border-radius:8px;padding:10px 4px;margin-top:8px;font-size:clamp(.7rem,2.4vw,1rem);cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
 button:active{background:#475569}
 small{display:block;margin-top:8px;color:#94a3b8;min-height:2.4em;font-size:clamp(.65rem,2vw,.85rem);overflow-wrap:anywhere}
 .gear{flex:none;width:clamp(38px,9vw,48px);height:clamp(38px,9vw,48px);margin:0;padding:0;display:grid;place-items:center;font-size:1.35rem;background:#1e293b;border:1px solid #334155;border-radius:12px}
@@ -188,8 +189,8 @@ function build(){
  row.className='row n'+ids.length;
  row.innerHTML=ids.map(i=>`
 <div class="card" data-i="${i}"><span class="lowb">⚠ Livello basso</span><h2 id="h${i}">${esc(cfg.names[i])}</h2><div class="pct" id="p${i}">--</div>${tank(i)}
-<button onclick="act('tare',${i},'Tanica VUOTA? Imposto lo 0%.')">Imposta vuota (0%)</button>
-<button onclick="act('full',${i},'Tanica PIENA? Imposto il 100%.')">Imposta piena (100%)</button>
+<button class="cal" onclick="act('tare',${i},'Tanica VUOTA? Imposto lo 0%.')">Imposta vuota (0%)</button>
+<button class="cal" onclick="act('full',${i},'Tanica PIENA? Imposto il 100%.')">Imposta piena (100%)</button>
 <small id="s${i}"></small><div class="tip"></div></div>`).join('');
  ids.forEach(i=>{const card=document.querySelector('.card[data-i="'+i+'"]'),q=c=>card.querySelector(c);
   const s=S[i]=S[i]||{d:0,target:0,amp:3,hover:false};
@@ -248,10 +249,10 @@ d.tanks.forEach((t,i)=>{const p=t.percent,v=p<0?0:p;cur[i]=v;PR[i]=p;
  if(!document.getElementById('p'+i))return;   // tanica non attiva
  if(AL[i]&&!was&&!firstPoll)notify(i,p);
  if(S[i])S[i].target=v/100;
- const rem=!!t.removed,pe=document.getElementById('p'+i);pe.textContent=rem?'tanica rimossa':p<0?'da tarare':p.toFixed(0)+' %';pe.classList.toggle('sm',p<0||rem);
+ const rem=!!t.removed;document.querySelectorAll('.card[data-i="'+i+'"] button.cal').forEach(b=>b.disabled=rem);const pe=document.getElementById('p'+i);pe.textContent=rem?'tanica rimossa':p<0?'da tarare':p.toFixed(0)+' %';pe.classList.toggle('sm',p<0||rem);
  document.getElementById('s'+i).textContent='raw: '+t.raw+(t.tared?'':' · manca 0%')+(t.calibrated?'':' · manca 100%')+(rem?' · ultimo livello '+p.toFixed(0)+'%':'')});
 firstPoll=false;applyAlerts();if(dlg.open)loadLog()}catch(e){}}
-async function act(a,i,m){if(!confirm(m))return;await fetch('/api/'+a+'?tank='+i,{method:'POST'});upd()}
+async function act(a,i,m){if(!confirm(m))return;const r=await fetch('/api/'+a+'?tank='+i,{method:'POST'});if(r.status==409)alert('Rimetti la tanica sul piano e riprova: ora la bilancia legge solo la piastra.');upd()}
 
 // ---- allarme di livello minimo: lo calcola l'ESP32 (anche a pagina chiusa); qui si mostra ----
 const AL={};

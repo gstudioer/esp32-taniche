@@ -306,6 +306,11 @@ static void handleAction(bool isTare) {
   const int i = server.arg("tank").toInt();
   if (i < 0 || i >= MAX_TANKS || !cfg.active[i] || !tanks[i].hasValue) { server.send(400, "text/plain", "errore"); return; }
   Tank& t = tanks[i];
+  // Con la tanica sollevata la lettura e' quella della sola piastra: tara e "pieno" sarebbero sbagliati.
+  if (t.presence.removed || tl::tankRemoved(t.filtered, t.emptyRaw, t.fullRaw, t.tared, t.calibrated)) {
+    server.send(409, "text/plain", "tanica rimossa");
+    return;
+  }
   if (isTare) { t.emptyRaw = (long)t.filtered; t.tared = true; }
   else        { t.fullRaw = (long)t.filtered; t.calibrated = true; }
   t.refill.reset();                               // tara e "pieno" non sono riempimenti
