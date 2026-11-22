@@ -1,9 +1,9 @@
-# G-Studio Tank Level (ESP32-S3)
+# G-Studio Tank Level (ESP32)
 
 Monitora fino a **4 taniche d'acqua** (ora 2 attive): ogni tanica sta su un piano con **4 celle di carico half-bridge** collegate a **1 HX711**. Pagina web protetta da password con livello in %, tara e "pieno", allarme di livello minimo, registro dei riempimenti e avvisi su Telegram.
 
 ## Cosa serve
-- 1 × ESP32-S3 (es. DevKitC-1), alimentato a 5 V / almeno 1 A con un buon alimentatore USB
+- 1 × ESP32 classica (ESP-WROOM-32, es. DevKit o ideaspark con OLED), alimentata a 5 V / almeno 1 A con un buon alimentatore USB
 - 1 kit DIYmalls (8 celle + 2 HX711) = 2 taniche
 - Rete WiFi a 2,4 GHz
 
@@ -12,12 +12,14 @@ HX711 alimentati a **3,3 V** dal pin 3V3 dell'ESP32 (mai a 5 V: l'uscita DT arri
 
 | Tanica | HX711 DT | HX711 SCK | Stato |
 |---|---|---|---|
-| 1 | GPIO4 | GPIO5 | attiva |
-| 2 | GPIO6 | GPIO7 | attiva |
-| 3 | GPIO15 | GPIO16 | predisposta |
-| 4 | GPIO17 | GPIO18 | predisposta |
+| 1 | GPIO32 | GPIO33 | attiva |
+| 2 | GPIO25 | GPIO26 | attiva |
+| 3 | GPIO27 | GPIO14 | predisposta |
+| 4 | GPIO34 (solo ingresso) | GPIO13 | predisposta |
 
-I pin si cambiano in `src/config.h` (evita USB 19-20, flash/PSRAM 26-37, strapping 0/3/45/46, UART 43-44 e il LED 38/48).
+I pin si cambiano in `src/config.h`. Evita 6-11 (flash), 0/2/12/15 (avvio), 1/3 (seriale) e 4/5 (OLED della ideaspark). L'HX711 sta sulla piastra, tra le due piastre insieme alle 4 celle: verso la scatola vanno 4 fili (VCC, GND, DT, SCK).
+
+**Tanica sollevata:** se la togli dal piano per riempirla, la lettura scende sotto "vuota" di oltre il 3%: la pagina mostra "tanica rimossa", l'allarme si sospende e, quando la rimetti, il riempimento si registra dal livello che c'era prima di sollevarla.
 
 ## Installazione (VS Code + PlatformIO)
 1. Apri questa cartella in VS Code con l'estensione PlatformIO.
@@ -28,7 +30,7 @@ I pin si cambiano in `src/config.h` (evita USB 19-20, flash/PSRAM 26-37, strappi
 
 Accesso: utente `admin`, password `CAMBIAMI` (cambiala subito da Impostazioni).
 
-Se i messaggi non appaiono nel monitor, hai collegato la porta "USB" nativa: nel file `platformio.ini` togli il `;` dalla riga `build_flags`.
+Per programmare serve un cavo micro-USB **dati** (non di sola ricarica). Se la scheda non si carica, tieni premuto BOOT mentre parte il caricamento.
 
 ## WiFi
 Se l'ESP32 non si collega entro 20 secondi, crea la rete **GStudio-Tank-Setup** (password `tank1234`). Collegati, apri `http://192.168.4.1`, inserisci SSID e password e salva: si riavvia e si collega.
@@ -62,7 +64,7 @@ g++ -std=c++17 -Wall -Wextra -Isrc test/test_logic.cpp -o /tmp/test_logic && /tm
 
 ## Cosa è stato verificato e cosa no
 Verificato: la logica (percentuale, allarme, riempimenti, JSON) con le prove sopra; la pagina contro un server che imita l'API; la sintassi di `main.cpp` contro uno stub di Arduino.
-**Non verificato**: la compilazione con PlatformIO sul tuo ESP32-S3, l'hardware vero e Telegram. Alla prima compilazione potrebbe servire qualche piccolo aggiustamento; se compare un errore, mandamelo.
+**Non verificato**: la compilazione con PlatformIO sulla tua ESP32, l'hardware vero e Telegram. Alla prima compilazione potrebbe servire qualche piccolo aggiustamento; se compare un errore, mandamelo.
 
 ## Problemi comuni
 - *"index.html mancante"*: non hai eseguito `pio run -t uploadfs`.

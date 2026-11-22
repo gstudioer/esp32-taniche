@@ -1,4 +1,4 @@
-// G-Studio Tank Level - ESP32-S3
+// G-Studio Tank Level - ESP32 (ESP-WROOM-32)
 // Monitora fino a 4 taniche: ognuna su 4 celle di carico half-bridge + 1 HX711.
 // Pagina web protetta da password, livello in %, tara/"pieno", allarme di livello
 // minimo, registro dei riempimenti e avvisi su Telegram.
@@ -25,6 +25,7 @@ struct Tank {
   bool tared = false, calibrated = false;
   tl::Alarm alarm;
   tl::RefillTracker refill;
+  tl::Presence presence;           // tanica sollevata dal piano (per riempirla a mano)
 };
 
 struct Config {
@@ -222,6 +223,13 @@ static void slowTick() {
     if (!cfg.active[i]) { t.alarm.active = false; t.refill.reset(); continue; }
     const float p = tankPercent(i);
 
+    // Tanica sollevata dal piano: niente allarme e niente riempimenti finche' non torna.
+    const bool rem = t.hasValue && tl::tankRemoved(t.filtered, t.emptyRaw, t.fullRaw, t.tared, t.calibrated);
+    const int pe = t.presence.update(p, rem);
+    if (pe == 1) t.refill.reset();
+    if (pe == 2 && t.presence.stable >= 0) t.refill.seed(t.presence.stable, now);
+    if (rem) { t.alarm.active = false; continue; }
+
     if (t.alarm.update(cfg.aon[i], p, (float)cfg.amin[i])) {
       queueTelegram("⚠ " + cfg.names[i] + ": livello " + String(p, 0) + "% (soglia " + String(cfg.amin[i]) + "%)");
     }
@@ -264,9 +272,12 @@ static void handleStatus() {
   String s = "{\"t\":" + String(epochNow()) + ",\"rssi\":" + String(WiFi.RSSI()) + ",\"tanks\":[";
   for (int i = 0; i < MAX_TANKS; i++) {
     const Tank& t = tanks[i];
-    const float p = cfg.active[i] ? tankPercent(i) : -1.0f;
+    float p = cfg.active[i] ? tankPercent(i) : -1.0f;
+    const bool rem = cfg.active[i] && t.presence.removed;
+    if (rem) p = t.presence.stable;       // mostra l'ultimo livello noto
     s += String(i ? "," : "") + "{\"percent\":" + String(p < 0 ? -1.0f : roundf(p * 10) / 10, 1);
     s += ",\"raw\":" + String((long)t.filtered);
+    s += String(",\"removed\":") + (rem ? "true" : "false");
     s += String(",\"tared\":") + (t.tared ? "true" : "false");
     s += String(",\"calibrated\":") + (t.calibrated ? "true" : "false");
     s += String(",\"alarm\":") + ((cfg.aon[i] && t.alarm.active) ? "true" : "false") + "}";

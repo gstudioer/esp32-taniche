@@ -17,10 +17,12 @@
 #define SETUP_AP_SSID      "GStudio-Tank-Setup"
 #define SETUP_AP_PASS      "tank1234"
 
-// ESP32-S3: pin di ogni HX711. Evitano USB (19-20), flash/PSRAM (26-37),
-// strapping (0, 3, 45, 46), UART (43-44) e il LED RGB (38, 48).
+// ESP32 classica (ESP-WROOM-32): pin di ogni HX711, tutti sulle file di contatti
+// D32 D33 D25 D26 D27 D14 D34 D13. Evitano la flash (6-11), l'avvio (0, 2, 12, 15),
+// la seriale (1, 3) e l'OLED della scheda ideaspark (4, 5). Il 34 e' solo ingresso:
+// va bene per DT (e' l'HX711 che manda i dati), non per SCK.
 constexpr int MAX_TANKS = 4;
-constexpr int PIN_DT[MAX_TANKS]  = {4, 6, 15, 17};
-constexpr int PIN_SCK[MAX_TANKS] = {5, 7, 16, 18};
+constexpr int PIN_DT[MAX_TANKS]  = {32, 25, 27, 34};
+constexpr int PIN_SCK[MAX_TANKS] = {33, 26, 14, 13};
 
 constexpr float EMA_ALPHA = 0.2f;   // filtro sulla lettura: piu' basso = piu' stabile, piu' lento

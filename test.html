@@ -80,7 +80,7 @@ window.fetch=async(u)=>{
 <button value="close">Chiudi</button>
 </form></dialog>
 <script>
-const MAX=4,PINS=[[4,5],[6,7],[15,16],[17,18]];   // [DT, SCK] di ogni HX711
+const MAX=4,PINS=[[32,33],[25,26],[27,14],[34,13]];   // [DT, SCK] di ogni HX711
 const NS='http://www.w3.org/2000/svg';
 const cur=[0,0,0,0],PR=[-1,-1,-1,-1];   // cur = livello mostrato, PR = livello reale (-1 se non tarata)
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -91,7 +91,7 @@ ol,ul{padding-left:1.2em}li{margin:4px 0}
 <figcaption>Ogni cella è una piccola trave: un'estremità è fissata alla base, l'altra regge la piastra sul piedino e si flette di frazioni di millimetro. Il distanziale sotto il lato fisso (rondelle o lamierino da 3 mm) serve a dare il gioco sotto il piedino e fa anche da fermo contro i sovraccarichi.</figcaption>
 </figure>
 
-<h2>3 · Collegamento delle 4 celle all'HX711 e all'ESP32-S3</h2>
+<h2>3 · Collegamento delle 4 celle all'HX711 e all'ESP32</h2>
 <figure>
 <svg viewBox="0 0 900 470" role="img" aria-label="Schema di collegamento">
  <!-- celle: R e K = estremi (rosso/nero), C = filo centrale -->
@@ -133,13 +133,13 @@ ol,ul{padding-left:1.2em}li{margin:4px 0}
  <text x="678" y="200" text-anchor="end">GND</text><text x="678" y="220" text-anchor="end">DT</text><text x="678" y="240" text-anchor="end">SCK</text><text x="678" y="260" text-anchor="end">VCC</text></g>
  <text x="625" y="316" text-anchor="middle" font-size="11" style="fill:#6b7280">B− e B+ non usati</text>
  <g fill="#fff" stroke="#111827" stroke-width="1.5"><circle cx="560" cy="196" r="5"/><circle cx="560" cy="216" r="5"/><circle cx="560" cy="236" r="5"/><circle cx="560" cy="256" r="5"/><circle cx="690" cy="196" r="5"/><circle cx="690" cy="216" r="5"/><circle cx="690" cy="236" r="5"/><circle cx="690" cy="256" r="5"/></g>
- <!-- ESP32-S3 -->
+ <!-- ESP32 -->
  <g stroke-width="2.4" fill="none"><polyline points="690,196 740,196" stroke="#111827"/><polyline points="690,216 740,216" stroke="#7c3aed"/><polyline points="690,236 740,236" stroke="#ea580c"/><polyline points="690,256 740,256" stroke="#dc2626"/></g>
  <rect x="740" y="150" width="140" height="140" rx="8" fill="#fef3c7" stroke="#111827" stroke-width="1.5"/>
- <text x="810" y="174" text-anchor="middle" font-size="15" font-weight="700">ESP32-S3</text>
- <g font-size="13" font-weight="600"><text x="750" y="200">GND</text><text x="750" y="220">GPIO4</text><text x="750" y="240">GPIO5</text><text x="750" y="260">3V3</text></g>
- <text x="880" y="312" text-anchor="end" font-size="12" style="fill:#4b5563">tanica 1: DT GPIO4, SCK GPIO5</text>
- <text x="880" y="328" text-anchor="end" font-size="12" style="fill:#4b5563">tanica 2: DT GPIO6, SCK GPIO7</text>
+ <text x="810" y="174" text-anchor="middle" font-size="15" font-weight="700">ESP32</text>
+ <g font-size="13" font-weight="600"><text x="750" y="200">GND</text><text x="750" y="220">GPIO32</text><text x="750" y="240">GPIO33</text><text x="750" y="260">3V3</text></g>
+ <text x="880" y="312" text-anchor="end" font-size="12" style="fill:#4b5563">tanica 1: DT GPIO32, SCK GPIO33</text>
+ <text x="880" y="328" text-anchor="end" font-size="12" style="fill:#4b5563">tanica 2: DT GPIO25, SCK GPIO26</text>
  <g font-size="12"><text x="30" y="448">R e K = estremi della cella (rosso e nero) · C = filo centrale. I colori del kit possono essere diversi: trova il centrale col multimetro.</text></g>
 </svg>
 <figcaption>Le celle A e C (diagonali) hanno un estremo → E+, l'altro → E−, il centrale → A+. Le celle B e D hanno gli estremi scambiati (rosso → E−, nero → E+) e i centrali uniti su A−. Così i segnali delle quattro celle si sommano. I pin dell'HX711 sono disegnati nell'ordine stampato sulla scheda: E+, E−, A−, A+, B−, B+ da un lato; GND, DT, SCK, VCC dall'altro. Schema per una tanica: ripetilo con il secondo HX711 per la seconda.</figcaption>

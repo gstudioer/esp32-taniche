@@ -16,7 +16,7 @@ th{background:var(--card)}
 @media print{figure{break-inside:avoid}}
 </style></head><body>
 <h1>G-Studio Tank Level: schema generale</h1>
-<p class="sub">Un solo ESP32-S3 legge due gruppi da 4 celle e mostra due percentuali. Tanica 47 × 33 × 22 cm.</p>
+<p class="sub">Un solo ESP32 legge due gruppi da 4 celle (8 celle e 2 HX711 in tutto) e mostra due percentuali. Tanica 47 × 33 × 22 cm.</p>
 
 <h2>1 · Struttura del sistema</h2>
 <figure>
@@ -35,7 +35,7 @@ th{background:var(--card)}
  <rect x="270" y="245" width="130" height="60" rx="8" fill="#dcfce7" stroke="#111827" stroke-width="1.5"/>
  <text x="335" y="272" text-anchor="middle" font-size="15" font-weight="700">HX711 n. 2</text><text x="335" y="292" text-anchor="middle" font-size="12" style="fill:#4b5563">amplificatore 24 bit</text>
  <rect x="500" y="95" width="170" height="190" rx="10" fill="#fef3c7" stroke="#111827" stroke-width="1.5"/>
- <text x="585" y="128" text-anchor="middle" font-size="16" font-weight="700">ESP32-S3</text>
+ <text x="585" y="128" text-anchor="middle" font-size="16" font-weight="700">ESP32</text>
  <g font-size="12"><text x="585" y="156" text-anchor="middle">legge le celle (10 volte/s)</text><text x="585" y="176" text-anchor="middle">calcola la percentuale</text><text x="585" y="196" text-anchor="middle">allarmi + registro</text><text x="585" y="216" text-anchor="middle">pagina web + password</text><text x="585" y="236" text-anchor="middle">ora da internet (NTP)</text></g>
  <text x="585" y="266" text-anchor="middle" font-size="11" style="fill:#4b5563">memoria: tare, soglie, log</text>
  <rect x="500" y="320" width="170" height="44" rx="8" fill="#fee2e2" stroke="#111827" stroke-width="1.5"/>
@@ -59,16 +59,16 @@ th{background:var(--card)}
 
 <h2>2 · Collegamenti elettrici dei due gruppi</h2>
 <figure>
-<svg viewBox="0 0 900 420" role="img" aria-label="Collegamenti tra HX711 ed ESP32-S3">
+<svg viewBox="0 0 900 420" role="img" aria-label="Collegamenti tra HX711 ed ESP32">
  <rect x="360" y="40" width="180" height="340" rx="10" fill="#fef3c7" stroke="#111827" stroke-width="1.5"/>
- <text x="450" y="70" text-anchor="middle" font-size="16" font-weight="700">ESP32-S3</text>
- <text x="450" y="88" text-anchor="middle" font-size="11" style="fill:#4b5563">DevKitC-1</text>
+ <text x="450" y="70" text-anchor="middle" font-size="16" font-weight="700">ESP32</text>
+ <text x="450" y="88" text-anchor="middle" font-size="11" style="fill:#4b5563">ESP-WROOM-32</text>
  <g font-size="13" font-weight="600">
-  <text x="372" y="125">GPIO4</text><text x="372" y="150">GPIO5</text>
-  <text x="372" y="215">GPIO6</text><text x="372" y="240">GPIO7</text>
+  <text x="372" y="125">D32</text><text x="372" y="150">D33</text>
+  <text x="372" y="215">D25</text><text x="372" y="240">D26</text>
   <text x="372" y="310">3V3</text><text x="372" y="335">GND</text>
  </g>
- <text x="450" y="365" text-anchor="middle" font-size="11" style="fill:#4b5563">GPIO 15–18: tanica 3 e 4 (futuro)</text>
+ <text x="450" y="365" text-anchor="middle" font-size="11" style="fill:#4b5563">D27/D14 e D34/D13: tanica 3 e 4 (futuro)</text>
  <rect x="40" y="90" width="200" height="110" rx="8" fill="#dcfce7" stroke="#111827" stroke-width="1.5"/>
  <text x="140" y="116" text-anchor="middle" font-size="15" font-weight="700">HX711 n. 1 · tanica 1</text>
  <g font-size="13" font-weight="600"><text x="230" y="145" text-anchor="end">DT</text><text x="230" y="165" text-anchor="end">SCK</text><text x="230" y="185" text-anchor="end">VCC</text><text x="52" y="145">GND</text></g>
@@ -89,24 +89,24 @@ th{background:var(--card)}
  <g font-size="12">
   <rect x="580" y="95" width="290" height="190" rx="10" fill="#fff" stroke="#d1d5db"/>
   <text x="595" y="120" font-weight="700">Pin utilizzati</text>
-  <line x1="595" y1="136" x2="625" y2="136" stroke="#7c3aed" stroke-width="3"/><text x="635" y="140">DT (dati) → GPIO4 / GPIO6</text>
-  <line x1="595" y1="160" x2="625" y2="160" stroke="#ea580c" stroke-width="3"/><text x="635" y="164">SCK (clock) → GPIO5 / GPIO7</text>
+  <line x1="595" y1="136" x2="625" y2="136" stroke="#7c3aed" stroke-width="3"/><text x="635" y="140">DT (dati) → D32 / D25</text>
+  <line x1="595" y1="160" x2="625" y2="160" stroke="#ea580c" stroke-width="3"/><text x="635" y="164">SCK (clock) → D33 / D26</text>
   <line x1="595" y1="184" x2="625" y2="184" stroke="#dc2626" stroke-width="3"/><text x="635" y="188">VCC → 3V3 (non 5 V)</text>
   <line x1="595" y1="208" x2="625" y2="208" stroke="#111827" stroke-width="3"/><text x="635" y="212">GND → GND (comune)</text>
-  <text x="595" y="240" style="fill:#4b5563">Evitare GPIO 0, 3, 45, 46 (avvio),</text>
-  <text x="595" y="258" style="fill:#4b5563">19–20 (USB) e 26–37 (memoria).</text>
+  <text x="595" y="240" style="fill:#4b5563">Evitare D0, D2, D12, D15 (avvio),</text>
+  <text x="595" y="258" style="fill:#4b5563">D1/D3 (seriale), D6–D11 (flash), D4/D5 (OLED).</text>
  </g>
 </svg>
-<figcaption>Ogni HX711 ha una coppia di fili propria (DT e SCK), così le due taniche sono indipendenti. Alimentazione e massa sono in comune. Il lato celle dell'HX711 (E+, E−, A−, A+) è nello schema del file <code>piano-4-celle.html</code>.</figcaption>
+<figcaption>Ogni HX711 sta sulla sua piastra, fra le due piastre insieme alle 4 celle, e verso l'ESP32 escono solo 4 fili (VCC, GND, DT, SCK). Ogni HX711 ha una coppia di fili propria (DT e SCK), così le due taniche sono indipendenti. Alimentazione e massa sono in comune. Il lato celle dell'HX711 (E+, E−, A−, A+) è nello schema del file <code>piano-4-celle.html</code>.</figcaption>
 </figure>
 
 <h2>3 · Tabella pin</h2>
 <table>
 <tr><th>Tanica</th><th>DT</th><th>SCK</th><th>Stato</th></tr>
-<tr><td>1</td><td>GPIO4</td><td>GPIO5</td><td>attiva</td></tr>
-<tr><td>2</td><td>GPIO6</td><td>GPIO7</td><td>attiva</td></tr>
-<tr><td>3</td><td>GPIO15</td><td>GPIO16</td><td>predisposta</td></tr>
-<tr><td>4</td><td>GPIO17</td><td>GPIO18</td><td>predisposta</td></tr>
+<tr><td>1</td><td>GPIO32</td><td>GPIO33</td><td>attiva</td></tr>
+<tr><td>2</td><td>GPIO25</td><td>GPIO26</td><td>attiva</td></tr>
+<tr><td>3</td><td>GPIO27</td><td>GPIO14</td><td>predisposta</td></tr>
+<tr><td>4</td><td>GPIO34 (solo ingresso)</td><td>GPIO13</td><td>predisposta</td></tr>
 </table>
 
 <h2>4 · Calibrazione e allarme</h2>

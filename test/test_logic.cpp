@@ -77,6 +77,26 @@ int main() {
     b.fromCsv("1,0,5,100\nrubbish\n2,9,5,100\n3,1,50,60\n");             // righe errate scartate
     CHECK(b.e.size() == 2 && b.e[0].t == 1 && b.e[1].t == 3); }
 
+  // ---- tanica sollevata dal piano ----
+  CHECK(!tl::tankRemoved(50, 0, 100, true, true));
+  CHECK(!tl::tankRemoved(-2, 0, 100, true, true));                       // rumore sotto lo zero: ancora presente
+  CHECK(tl::tankRemoved(-5, 0, 100, true, true));
+  CHECK(tl::tankRemoved(-310000, -300000, -100000, true, true));  // celle con verso negativo
+  CHECK(!tl::tankRemoved(-299000, -300000, -100000, true, true));
+  CHECK(!tl::tankRemoved(-5, 0, 100, false, true) && !tl::tankRemoved(-5, 0, 0, true, true));
+  { tl::Presence pr; tl::RefillTracker tr; tl::RefillEvent ev; uint32_t t = 0; bool ok = false;
+    // tanica ferma al 20%, poi sollevata (letture in discesa), poi rimessa piena all'85%
+    for (int i = 0; i < 4; i++) { pr.update(20, false); tr.update(20, t, ev); t += 2000; }
+    CHECK(pr.stable == 20.0f);
+    CHECK(pr.update(8, false) == 0);                                     // discesa intermedia: non diventa "fermo"
+    CHECK(pr.update(0, true) == 1 && pr.removed); tr.reset();
+    CHECK(pr.update(0, true) == 0);
+    CHECK(pr.update(85, false) == 2 && !pr.removed && pr.stable == 20.0f);
+    tr.seed(pr.stable, t);
+    for (int i = 0; i < 6 && !ok; i++) { ok = tr.update(85, t, ev); t += 2000; }
+    CHECK(ok && ev.from == 20.0f && ev.to == 85.0f);                     // registro: dal 20%, non dallo 0%
+    tl::Presence q; CHECK(q.update(-1, false) == 0 && q.stable == -1.0f); }
+
   // ---- JSON ----
   { const char* j = " { \"active\" : [true,false , true], \"names\":[\"Cucina\",\"Ba\\\"gno\\n\",\"\\u00e8\\u20ac\"], "
                     "\"amin\":[15, 20.5,5], \"cap\":[20,25.5], \"notify\":true, \"tgchat\":\"-100123\", \"x\":{\"a\":[1,2,{\"b\":\"]\"}]}, \"tgon\":false }";

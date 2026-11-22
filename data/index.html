@@ -81,7 +81,7 @@ dialog h4{margin:14px 0 6px;font-size:.95rem}
 </form></dialog>
 <script>
 const MAX=4;
-let PINS=[[4,5],[6,7],[15,16],[17,18]];   // [DT, SCK] di ogni HX711 (li manda l'ESP32)
+let PINS=[[32,33],[25,26],[27,14],[34,13]];   // [DT, SCK] di ogni HX711 (li manda l'ESP32)
 const NS='http://www.w3.org/2000/svg';
 const cur=[0,0,0,0],PR=[-1,-1,-1,-1];   // cur = livello mostrato, PR = livello reale (-1 se non tarata)
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -248,8 +248,8 @@ d.tanks.forEach((t,i)=>{const p=t.percent,v=p<0?0:p;cur[i]=v;PR[i]=p;
  if(!document.getElementById('p'+i))return;   // tanica non attiva
  if(AL[i]&&!was&&!firstPoll)notify(i,p);
  if(S[i])S[i].target=v/100;
- const pe=document.getElementById('p'+i);pe.textContent=p<0?'da tarare':p.toFixed(0)+' %';pe.classList.toggle('sm',p<0);
- document.getElementById('s'+i).textContent='raw: '+t.raw+(t.tared?'':' · manca 0%')+(t.calibrated?'':' · manca 100%')});
+ const rem=!!t.removed,pe=document.getElementById('p'+i);pe.textContent=rem?'tanica rimossa':p<0?'da tarare':p.toFixed(0)+' %';pe.classList.toggle('sm',p<0||rem);
+ document.getElementById('s'+i).textContent='raw: '+t.raw+(t.tared?'':' · manca 0%')+(t.calibrated?'':' · manca 100%')+(rem?' · ultimo livello '+p.toFixed(0)+'%':'')});
 firstPoll=false;applyAlerts();if(dlg.open)loadLog()}catch(e){}}
 async function act(a,i,m){if(!confirm(m))return;await fetch('/api/'+a+'?tank='+i,{method:'POST'});upd()}
 

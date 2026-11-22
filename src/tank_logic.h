@@ -13,6 +13,7 @@ constexpr float REFILL_MIN = 8.0f;        // punti di salita per iniziare un rie
 constexpr uint32_t SETTLE_MS = 6000;      // fermo per questo tempo = riempimento finito
 constexpr uint32_t MERGE_MS = 300000;     // riempimenti a riprese entro 5 minuti = uno solo
 constexpr float ALARM_HYST = 3.0f;        // l'allarme rientra a soglia + 3 punti
+constexpr float REMOVED_PCT = 3.0f;       // sotto "vuota" di questi punti = tanica sollevata dal piano
 
 // Livello 0..100 dalla lettura grezza; -1 se la tanica non e' ancora tarata.
 inline float percentFromRaw(double raw, long emptyRaw, long fullRaw, bool tared, bool calibrated) {
@@ -22,6 +23,28 @@ inline float percentFromRaw(double raw, long emptyRaw, long fullRaw, bool tared,
   if (p > 100) p = 100;
   return p;
 }
+
+// Vero se la tanica e' stata sollevata dal piano: la lettura scende sotto "vuota"
+// di piu' di REMOVED_PCT punti (la piastra da sola pesa meno della tanica vuota).
+inline bool tankRemoved(double raw, long emptyRaw, long fullRaw, bool tared, bool calibrated) {
+  if (!tared || !calibrated || fullRaw == emptyRaw) return false;
+  return 100.0 * (raw - (double)emptyRaw) / (double)(fullRaw - emptyRaw) < -(double)REMOVED_PCT;
+}
+
+// Ricorda l'ultimo livello fermo prima che la tanica venga sollevata.
+struct Presence {
+  bool removed = false;
+  float stable = -1, prev = -1;
+  // p = livello (-1 se non tarata), rem = tankRemoved(). Restituisce 1 = appena tolta, 2 = appena rimessa.
+  int update(float p, bool rem) {
+    if (rem) { if (!removed) { removed = true; return 1; } return 0; }
+    if (removed) { removed = false; prev = p; return 2; }
+    if (p < 0) { prev = -1; stable = -1; return 0; }
+    if (prev >= 0 && fabsf(p - prev) < 1.0f) stable = p;
+    prev = p;
+    return 0;
+  }
+};
 
 // Allarme con isteresi: update() restituisce true solo nel momento in cui scatta.
 struct Alarm {
@@ -42,6 +65,8 @@ struct RefillTracker {
   float low = 0, last = 0;
   uint32_t still = 0;
   void reset() { init = false; rising = false; }
+  // Riparte dal livello che c'era prima che la tanica fosse tolta (poi riempita a mano).
+  void seed(float level, uint32_t nowMs) { init = true; rising = false; low = last = level; still = nowMs; }
   bool update(float p, uint32_t nowMs, RefillEvent& ev) {
     if (p < 0) { reset(); return false; }
     if (!init) { init = true; low = last = p; rising = false; still = nowMs; return false; }
