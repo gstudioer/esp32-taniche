@@ -2,6 +2,9 @@
 
 Cronologia delle scelte e delle modifiche, dalla più recente. (I dati dei livelli registrati dalla scheda non sono qui: stanno nella memoria della scheda e si scaricano dalla pagina, pulsante 📈 → "Esporta livelli".)
 
+## 2026-11-23
+- **Kit celle riletto dalle foto dell'annuncio**: il filo **rosso è il centrale**, bianco e nero gli estremi (prima era ipotizzato diverso). Nuovo schema di collegamento (rossi ai pin, giunzioni W1/W2/K1/K2), cella montata 41 × 42,3 × 17,1 mm con la calotta sotto la piastra superiore e il piedino sulla base, HX711 al centro della piastra di base.
+
 ## 2026-11-22
 - **Copia su Google Drive**: la scheda manda eventi, livelli e riempimenti a un foglio Google tramite uno script Apps Script (`google-apps-script/Code.gs`); coda in `/outbox.csv` se manca internet.
 - **Grafico per ogni tanica** nello storico, con marcatori dei riempimenti (● oltre il 10%) e dei rabbocchi (○ tra 3% e 10%). Filtro eventi per periodo (1, 3, 7, 30 giorni, tutti) e per tipo.

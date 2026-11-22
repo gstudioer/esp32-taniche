@@ -8,6 +8,8 @@ Monitora fino a **4 taniche d'acqua** (ora 2 attive): ogni tanica sta su un pian
 - Rete WiFi a 2,4 GHz
 
 ## Collegamenti
+**Celle del kit** (dalle immagini dell'annuncio): 50 kg, 1 mV/V, alimentazione 3-10 V, tre fili con **rosso = centrale** e bianco/nero = estremi; montate misurano 41 × 42,3 mm e sono alte 17,1 mm (calotta con staffa sotto la piastra superiore, piedino sulla piastra di base). Il collegamento delle 4 celle all'HX711 (fili rossi ai pin, giunzioni W1/W2/K1/K2) è in `piano-4-celle.html`.
+
 HX711 alimentati a **3,3 V** dal pin 3V3 dell'ESP32 (mai a 5 V: l'uscita DT arriverebbe a 5 V). Lo schema delle celle è in `piano-4-celle.html`.
 
 | Tanica | HX711 DT | HX711 SCK | Stato |
@@ -93,3 +95,6 @@ I dati del logger stanno nella memoria della scheda e si perdono se la scheda si
 Lo script crea i fogli **Eventi** (accensioni, allarmi, tanica sollevata/rimessa), **Livelli** (un punto ogni 15 minuti) e **Riempimenti** (precisi, con litri). Se manca internet o lo script non risponde, le righe restano in `/outbox.csv` sulla scheda (fino a circa 24 KB) e partono appena possibile: una riga esce dal file solo quando lo script risponde "ok". Riprova ogni 30 secondi, poi ogni 1, 2, 4, 8, 16 minuti. Un gruppo rimandato non crea doppioni nel foglio.
 
 Sicurezza: la scheda manda i dati solo a indirizzi `https://script.google.com/macros/s/…`, e lo script rifiuta chi non conosce la chiave. Indirizzo e chiave restano nella scheda e non tornano mai alla pagina. Come per Telegram, la scheda non verifica il certificato (`setInsecure()`): proteggi la chiave come una password.
+
+## Precisione attesa
+L'annuncio dà per ogni cella da 50 kg ripetibilità, isteresi e non linearità di 0,3% del fondo scala (fino a circa 150 g per cella). Su una tanica da circa 21 kg il livello può oscillare di qualche punto percentuale, soprattutto subito dopo aver appoggiato la tanica. Se dopo il collaudo compaiono "rabbocchi" finti nel grafico, alza `TOP_PCT` in `data/index.html` (per esempio a 5).
