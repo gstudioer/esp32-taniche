@@ -37,6 +37,8 @@ struct Config {
   bool notify = false;             // notifica del browser (solo lato pagina)
   bool tgon = false, tgrefill = true;
   String tgtoken, tgchat;
+  bool gdon = false;               // copia su Google Drive
+  String gdurl, gdkey;             // indirizzo dello script e chiave segreta (non escono mai verso la pagina)
 };
 
 static Tank tanks[MAX_TANKS];
@@ -108,6 +110,9 @@ static String configJson() {
   s += String(",\"tgrefill\":") + (cfg.tgrefill ? "true" : "false");
   s += ",\"tgchat\":" + jstr(cfg.tgchat);
   s += String(",\"tgtoken_set\":") + (cfg.tgtoken.length() ? "true" : "false");
+  s += String(",\"gdon\":") + (cfg.gdon ? "true" : "false");
+  s += String(",\"gdurl_set\":") + (cfg.gdurl.length() ? "true" : "false");
+  s += String(",\"gdkey_set\":") + (cfg.gdkey.length() ? "true" : "false");
   s += ",\"pins\":[";
   for (int i = 0; i < MAX_TANKS; i++) s += String(i ? "," : "") + "[" + String(PIN_DT[i]) + "," + String(PIN_SCK[i]) + "]";
   s += "]}";
@@ -132,6 +137,13 @@ static void applyConfig(const char* j) {
   std::string v;
   if (jl::getStr(j, "tgchat", v)) { cfg.tgchat = String(v.c_str()); cfg.tgchat.trim(); }
   if (jl::getStr(j, "tgtoken", v) && v.size() > 0) { cfg.tgtoken = String(v.c_str()); cfg.tgtoken.trim(); }
+  cfg.gdon = jl::getBool(j, "gdon", cfg.gdon);
+  if (jl::getStr(j, "gdurl", v) && v.size() > 0) {
+    String u = String(v.c_str());
+    u.trim();
+    if (u.startsWith("https://script.google.com/macros/s/")) cfg.gdurl = u;   // solo script di Google: i dati non vanno altrove
+  }
+  if (jl::getStr(j, "gdkey", v) && v.size() > 0) { cfg.gdkey = String(v.c_str()); cfg.gdkey.trim(); }
   for (int i = 0; i < MAX_TANKS; i++) {
     cfg.amin[i] = constrain(cfg.amin[i], 1, 90);
     cfg.cap[i] = constrain(cfg.cap[i], 1.0f, 500.0f);
@@ -144,6 +156,8 @@ static void applyConfig(const char* j) {
 static void saveConfig() {
   prefs.putString("cfg", configJson());
   prefs.putString("tgtoken", cfg.tgtoken);
+  prefs.putString("gdurl", cfg.gdurl);
+  prefs.putString("gdkey", cfg.gdkey);
 }
 
 static void loadConfig() {
@@ -151,6 +165,8 @@ static void loadConfig() {
   const String s = prefs.getString("cfg", "");
   if (s.length()) applyConfig(s.c_str());
   cfg.tgtoken = prefs.getString("tgtoken", "");
+  cfg.gdurl = prefs.getString("gdurl", "");
+  cfg.gdkey = prefs.getString("gdkey", "");
 }
 
 static void saveLog() {
@@ -257,10 +273,144 @@ static void appendLine(const char* path, const String& line, size_t maxBytes) {
   trimFile(path, maxBytes);
 }
 
+// ------------------------------------------- copia sicura su Google Drive (Apps Script)
+// Ogni evento, punto di livello e riempimento finisce in /outbox.csv e da li' parte verso lo script
+// (google-apps-script/Code.gs), che lo scrive in un foglio Google. Una riga esce dal file solo quando
+// lo script risponde "ok": se manca internet le righe aspettano e partono dopo.
+constexpr size_t OUTBOX_MAX_BYTES = 24000;
+constexpr int OUTBOX_BATCH = 20;
+static uint32_t gdNextTryMs = 0;
+static int gdFails = 0;
+static String gdState = "off";                       // off / ok / errore: ...
+
+static bool gdReady() { return cfg.gdon && cfg.gdurl.length() > 0 && cfg.gdkey.length() > 0; }
+
+static void outboxAdd(const String& line) {
+  if (gdReady()) appendLine("/outbox.csv", line + "\n", OUTBOX_MAX_BYTES);
+}
+
+// Toglie dal file le prime n righe (quelle appena spedite).
+static void outboxDrop(int n) {
+  File f = LittleFS.open("/outbox.csv", "r");
+  if (!f) return;
+  File o = LittleFS.open("/tmp.csv", "w");
+  if (!o) { f.close(); return; }
+  int skipped = 0;
+  bool any = false;
+  while (f.available()) {
+    String line = f.readStringUntil('\n');
+    if (skipped < n) { if (line.length()) skipped++; continue; }
+    if (!line.length()) continue;
+    o.print(line + "\n");
+    any = true;
+  }
+  f.close();
+  o.close();
+  LittleFS.remove("/outbox.csv");
+  if (any) LittleFS.rename("/tmp.csv", "/outbox.csv"); else LittleFS.remove("/tmp.csv");
+}
+
+static bool isNumber(const String& s) {
+  if (s.length() == 0) return false;
+  for (size_t k = 0; k < s.length(); k++) {
+    const char c = s[k];
+    if (!((c >= '0' && c <= '9') || c == '.' || c == '-')) return false;
+  }
+  return true;
+}
+
+// "E,1700000000,boot,12" -> ["E",1700000000,"boot",12]
+static String csvToJsonRow(const String& line) {
+  String arr = "[";
+  int start = 0;
+  for (;;) {
+    const int c = line.indexOf(',', start);
+    const String fld = c < 0 ? line.substring(start) : line.substring(start, c);
+    if (start) arr += ",";
+    arr += isNumber(fld) ? fld : jstr(fld);
+    if (c < 0) break;
+    start = c + 1;
+  }
+  return arr + "]";
+}
+
+// Manda le righe (JSON: [[...],[...]]) allo script. true = lo script ha risposto ok.
+static bool gdPost(const String& rows, String& err) {
+  if (WiFi.status() != WL_CONNECTED) { err = "WiFi assente"; return false; }
+  String names = "[";
+  for (int i = 0; i < MAX_TANKS; i++) names += String(i ? "," : "") + jstr(cfg.names[i]);
+  names += "]";
+  const String body = "{\"key\":" + jstr(cfg.gdkey) + ",\"names\":" + names + ",\"rows\":" + rows + "}";
+
+  WiFiClientSecure client;
+  client.setInsecure();                           // niente verifica del certificato (vedi README)
+  HTTPClient http;
+  http.setConnectTimeout(8000);
+  http.setTimeout(15000);
+  http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);   // lo script risponde con un reindirizzamento
+  static const char* wanted[] = {"Location"};
+  http.collectHeaders(wanted, 1);
+  if (!http.begin(client, cfg.gdurl)) { err = "indirizzo non valido"; return false; }
+  http.addHeader("Content-Type", "text/plain");
+  const int code = http.POST(body);
+  const String loc = http.header("Location");
+  http.end();
+  if (code != 302 || loc.length() == 0) { err = "risposta " + String(code); return false; }
+
+  // L'esito dello script e' all'indirizzo indicato dal reindirizzamento.
+  WiFiClientSecure client2;
+  client2.setInsecure();
+  HTTPClient h2;
+  h2.setConnectTimeout(8000);
+  h2.setTimeout(15000);
+  if (!h2.begin(client2, loc)) return true;       // la POST e' partita: senza esito si considera consegnata
+  const int c2 = h2.GET();
+  const String res = c2 == 200 ? h2.getString() : String("");
+  h2.end();
+  if (c2 != 200) return true;
+  if (jl::getBool(res.c_str(), "ok", false)) return true;
+  std::string e;
+  err = jl::getStr(res.c_str(), "error", e) ? String(e.c_str()) : String("risposta non valida");
+  return false;
+}
+
+// Ogni 30 s (piu' di rado dopo un errore) spedisce le righe in attesa.
+static void gdPump() {
+  if (!gdReady()) { gdState = "off"; return; }
+  if (millis() < gdNextTryMs || WiFi.status() != WL_CONNECTED) return;
+  File f = LittleFS.open("/outbox.csv", "r");
+  if (!f) { gdNextTryMs = millis() + 30000UL; return; }
+  String rows = "[";
+  int n = 0;
+  while (f.available() && n < OUTBOX_BATCH) {
+    String line = f.readStringUntil('\n');
+    line.trim();
+    if (!line.length()) continue;
+    rows += String(n ? "," : "") + csvToJsonRow(line);
+    n++;
+  }
+  f.close();
+  if (n == 0) { gdNextTryMs = millis() + 30000UL; return; }
+  rows += "]";
+  String err;
+  if (gdPost(rows, err)) {
+    outboxDrop(n);
+    gdFails = 0;
+    gdState = "ok";
+    gdNextTryMs = millis() + (LittleFS.open("/outbox.csv", "r") ? 3000UL : 30000UL);
+  } else {
+    if (gdFails < 5) gdFails++;
+    gdState = "errore: " + err;
+    gdNextTryMs = millis() + 30000UL * (1UL << gdFails);   // 1, 2, 4, 8, 16 minuti
+    Serial.println("Google Drive: " + gdState);
+  }
+}
+
 static void logEvent(const char* kind, long arg) {
   const uint32_t ep = epochNow();
   if (!ep) return;                                     // ora non ancora sincronizzata
   appendLine("/events.csv", String(ep) + "," + kind + "," + String(arg) + "\n", EVENTS_MAX_BYTES);
+  outboxAdd("E," + String(ep) + "," + kind + "," + String(arg));
 }
 
 static void logSample() {
@@ -274,6 +424,7 @@ static void logSample() {
     if (t.presence.removed) p = t.presence.stable;     // tanica sollevata: vale l'ultimo livello noto
     if (p < 0) continue;
     lines += String(ep) + "," + String(i) + "," + String(p, 1) + "\n";
+    outboxAdd("L," + String(ep) + "," + String(i) + "," + String(p, 1));
     lastPct[i] = p;
     prefs.putFloat((String("lp") + i).c_str(), p);
   }
@@ -317,6 +468,7 @@ static void slowTick() {
       refillLog.add((uint8_t)i, ev.from, ev.to, epochNow(), now);
       saveLog();
       logSample();
+      if (epochNow()) outboxAdd("F," + String(epochNow()) + "," + String(i) + "," + String(ev.from, 0) + "," + String(ev.to, 0) + "," + String((ev.to - ev.from) * cfg.cap[i] / 100.0f, 1));
       if (cfg.tgrefill) {
         String lit = String((ev.to - ev.from) * cfg.cap[i] / 100.0f, 1);
         lit.replace(".", ",");
@@ -371,7 +523,7 @@ static void handleRoot() {
 
 static void handleStatus() {
   if (!auth()) return;
-  String s = "{\"t\":" + String(epochNow()) + ",\"rssi\":" + String(WiFi.RSSI()) + ",\"tanks\":[";
+  String s = "{\"t\":" + String(epochNow()) + ",\"rssi\":" + String(WiFi.RSSI()) + ",\"gd\":" + jstr(gdState) + ",\"tanks\":[";
   for (int i = 0; i < MAX_TANKS; i++) {
     const Tank& t = tanks[i];
     float p = cfg.active[i] ? tankPercent(i) : -1.0f;
@@ -519,6 +671,14 @@ static void handleLoggerClear() {
   server.send(200, "text/plain", "ok");
 }
 
+static void handleGdriveTest() {
+  if (!auth()) return;
+  if (!gdReady()) { sendJson(200, "{\"ok\":false,\"msg\":\"Attiva il salvataggio e inserisci indirizzo e chiave dello script.\"}"); return; }
+  String err;
+  const bool ok = gdPost("[[\"T\"," + String(epochNow()) + "]]", err);
+  sendJson(200, String("{\"ok\":") + (ok ? "true" : "false") + ",\"msg\":" + jstr(ok ? String("") : err) + "}");
+}
+
 static void handleTelegramTest() {
   if (!auth()) return;
   const bool ok = telegramSend("✅ Messaggio di prova da G-Studio Tank Level");
@@ -605,6 +765,7 @@ void setup() {
   server.on("/api/events", HTTP_GET, [] { streamCsv("/events.csv"); });
   server.on("/api/logger/clear", HTTP_POST, handleLoggerClear);
   server.on("/api/telegram/test", HTTP_POST, handleTelegramTest);
+  server.on("/api/gdrive/test", HTTP_POST, handleGdriveTest);
   server.onNotFound([] {
     if (server.method() == HTTP_OPTIONS) { sendCors(); server.send(204); return; }   // richiesta preliminare (CORS)
     server.send(404, "text/plain", "Non trovato");
@@ -621,4 +782,5 @@ void loop() {
   if (now - lastRead >= 100) { lastRead = now; readSensors(); }
   if (now - lastSlow >= 2000) { lastSlow = now; slowTick(); loggerTick(); }
   telegramPump();
+  gdPump();
 }

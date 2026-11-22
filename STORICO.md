@@ -3,6 +3,7 @@
 Cronologia delle scelte e delle modifiche, dalla più recente. (I dati dei livelli registrati dalla scheda non sono qui: stanno nella memoria della scheda e si scaricano dalla pagina, pulsante 📈 → "Esporta livelli".)
 
 ## 2026-11-22
+- **Copia su Google Drive**: la scheda manda eventi, livelli e riempimenti a un foglio Google tramite uno script Apps Script (`google-apps-script/Code.gs`); coda in `/outbox.csv` se manca internet.
 - **Grafico per ogni tanica** nello storico, con marcatori dei riempimenti (● oltre il 10%) e dei rabbocchi (○ tra 3% e 10%). Filtro eventi per periodo (1, 3, 7, 30 giorni, tutti) e per tipo.
 - **PIN di accesso** (iniziale 6459) al posto di utente e password; 5 errori = attesa di 60 secondi.
 - **Online/offline**: pallino verde/rosso e ultimo livello sempre visibile (memoria del browser). La pagina si può salvare come file sul computer e leggere anche con la scheda spenta.

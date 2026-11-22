@@ -102,6 +102,11 @@ dialog h4{margin:14px 0 6px;font-size:.95rem}
 <div class="fld"><input type="password" id="tgtoken" placeholder="Token del bot" autocomplete="off"><input type="text" id="tgchat" placeholder="Chat ID" autocomplete="off"></div>
 <div class="btns"><button type="button" id="tgtest">Invia messaggio di prova</button></div>
 <p id="tgmsg" class="mut"></p>
+<h4>Copia su Google Drive <span class="mut">(più sicura della sola scheda)</span></h4>
+<label class="nt"><input type="checkbox" id="gdon"> Invia eventi, livelli e riempimenti a un foglio Google</label>
+<div class="fld"><input type="password" id="gdurl" placeholder="Indirizzo dello script (https://script.google.com/macros/s/…/exec)" autocomplete="off"><input type="password" id="gdkey" placeholder="Chiave segreta dello script" autocomplete="off"></div>
+<div class="btns"><button type="button" id="gdtest">Invia riga di prova</button></div>
+<p id="gdmsg" class="mut"></p>
 <h4>Registro riempimenti <span id="logn" class="mut"></span></h4>
 <div id="log" class="log"></div>
 <div class="btns"><button type="button" id="csv">Esporta CSV</button><button type="button" id="clr">Cancella registro</button></div>
@@ -122,8 +127,9 @@ window.fetch=async(u,o={})=>{const path=String(u).replace(/^https?:\/\/[^/]+/,''
  if(down)throw new TypeError('scheda spenta');
  if(path=='/api/login'){return JSON.parse(o.body).pin==PIN?J({token:T}):J({error:'pin'},401)}
  if((o.headers||{})['X-Token']!=T)return J({error:'pin'},401);
- if(path=='/api/status'){tick++;pct[0]=Math.max(0,pct[0]-0.05);return J({t:now,tanks:pct.map((p,i)=>({percent:i<2?p:-1,raw:-100000-i*500,tared:i<2,calibrated:i<2,alarm:i==1,removed:false,stale:false}))})}
+ if(path=='/api/status'){tick++;pct[0]=Math.max(0,pct[0]-0.05);return J({t:now,gd:'ok',tanks:pct.map((p,i)=>({percent:i<2?p:-1,raw:-100000-i*500,tared:i<2,calibrated:i<2,alarm:i==1,removed:false,stale:false}))})}
  if(path=='/api/config')return J({active:[true,true,false,false],names:['Tanica 1','Tanica 2','Tanica 3','Tanica 4'],aon:[true,true,true,true],amin:[15,40,15,15],cap:[20,20,20,20],notify:false,tgon:false,tgrefill:true,tgchat:'',tgtoken_set:false,pins:[[32,33],[25,26],[27,14],[34,13]]});
+ if(path=='/api/gdrive/test')return J({ok:true,msg:''});
  if(path=='/api/levels')return new Response(lv);
  if(path=='/api/events')return new Response(ev);
  if(path=='/api/log')return J([{t:now-3000,i:0,from:20,to:85}]);
@@ -150,10 +156,12 @@ async function api(path,opt={}){const c=new AbortController(),to=setTimeout(()=>
 function lockUI(on,msg){const l=document.getElementById('lock');l.hidden=!on;
  if(on){TOKEN='';store.del('gst_tok');const p=document.getElementById('pin');p.value='';document.getElementById('lockmsg').textContent=msg||'';setTimeout(()=>p.focus(),50)}}
 // impostazioni: stanno sull'ESP32 (/api/config)
-let cfg={active:[true,true,false,false],names:[1,2,3,4].map(n=>'Tanica '+n),aon:[true,true,true,true],amin:[15,15,15,15],cap:[20,20,20,20],notify:false,tgon:false,tgrefill:true,tgchat:'',tgtoken_set:false};
-let saveTimer=null,pendingToken='';
+let cfg={active:[true,true,false,false],names:[1,2,3,4].map(n=>'Tanica '+n),aon:[true,true,true,true],amin:[15,15,15,15],cap:[20,20,20,20],notify:false,tgon:false,tgrefill:true,tgchat:'',tgtoken_set:false,gdon:false,gdurl_set:false,gdkey_set:false};
+let saveTimer=null,pendingToken='';const pendingGd={url:'',key:''};
 function saveCfg(){clearTimeout(saveTimer);saveTimer=setTimeout(flushCfg,400)}
-function flushCfg(){clearTimeout(saveTimer);const b={...cfg};delete b.tgtoken_set;
+function flushCfg(){clearTimeout(saveTimer);const b={...cfg};delete b.tgtoken_set;delete b.gdurl_set;delete b.gdkey_set;
+ if(pendingGd.url){b.gdurl=pendingGd.url;pendingGd.url='';cfg.gdurl_set=true}
+ if(pendingGd.key){b.gdkey=pendingGd.key;pendingGd.key='';cfg.gdkey_set=true}
  if(pendingToken){b.tgtoken=pendingToken;pendingToken='';cfg.tgtoken_set=true}
  return api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).catch(()=>{})}
 async function loadConfig(){try{const r=await api('/api/config');if(!r.ok)throw 0;const c=await r.json();if(c.pins){PINS=c.pins;delete c.pins}Object.assign(cfg,c);store.set('gst_cfgc',{...cfg,pins:PINS})}catch(e){}}
@@ -359,7 +367,11 @@ function renderSlots(){
  count();msg.textContent='';
  el('ntf').checked=!!cfg.notify;el('tgon').checked=!!cfg.tgon;el('tgref').checked=!!cfg.tgrefill;
  el('tgchat').value=cfg.tgchat||'';el('tgtoken').value='';el('tgtoken').placeholder=cfg.tgtoken_set?'Token del bot (già impostato)':'Token del bot';
- el('tgmsg').textContent='';el('pwmsg').textContent='';renderLog()}
+ el('tgmsg').textContent='';el('pwmsg').textContent='';
+ el('gdon').checked=!!cfg.gdon;el('gdurl').value='';el('gdkey').value='';
+ el('gdurl').placeholder=cfg.gdurl_set?'Indirizzo dello script (già impostato)':'Indirizzo dello script (https://script.google.com/macros/s/…/exec)';
+ el('gdkey').placeholder=cfg.gdkey_set?'Chiave segreta (già impostata)':'Chiave segreta dello script';
+ el('gdmsg').textContent=gdText();renderLog()}
 slots.addEventListener('change',e=>{
  const t=e.target,k=t.dataset.k,i=+t.dataset.i;
  if(k=='act'){
@@ -378,6 +390,15 @@ el('tgon').onchange=e=>{cfg.tgon=e.target.checked;saveCfg()};
 el('tgref').onchange=e=>{cfg.tgrefill=e.target.checked;saveCfg()};
 el('tgchat').oninput=e=>{cfg.tgchat=e.target.value.trim();saveCfg()};
 el('tgtoken').oninput=e=>{pendingToken=e.target.value.trim();saveCfg()};
+const gdText=()=>{const g=lastData&&lastData.gd;return !cfg.gdon?'':g=='ok'?'Ultimo invio riuscito.':g&&g.startsWith('errore')?'Ultimo invio non riuscito ('+g.slice(8)+'). Riprovo da solo: i dati restano sulla scheda finché non partono.':''};
+el('gdon').onchange=e=>{cfg.gdon=e.target.checked;saveCfg()};
+el('gdurl').oninput=e=>{pendingGd.url=e.target.value.trim();saveCfg()};
+el('gdkey').oninput=e=>{pendingGd.key=e.target.value.trim();saveCfg()};
+el('gdtest').onclick=async()=>{
+ el('gdmsg').textContent='Invio in corso…';await flushCfg();
+ try{const r=await api('/api/gdrive/test',{method:'POST'});const j=await r.json();
+  el('gdmsg').textContent=j.ok?'Riga di prova inviata: controlla il foglio (scheda Eventi).':'Non riuscito: '+(j.msg||'errore')}
+ catch(e){el('gdmsg').textContent='Errore di comunicazione con la scheda.'}};
 el('tgtest').onclick=async()=>{
  el('tgmsg').textContent='Invio in corso…';await flushCfg();
  try{const r=await api('/api/telegram/test',{method:'POST'});const j=await r.json();

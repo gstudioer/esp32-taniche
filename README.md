@@ -81,3 +81,15 @@ Verificato: la logica (percentuale, allarme, riempimenti, JSON) con le prove sop
 - **Logger** (pulsante 📈): un punto ogni 15 minuti per tanica (circa 3 settimane di storia), grafico di 24 ore / 7 giorni / tutto, ed elenco di eventi: scheda accesa (con l'ora dell'ultimo segno di vita, quindi quanto è mancata la corrente), allarmi, tanica sollevata e rimessa. Si esporta in CSV. I file sono nella memoria della scheda (`/levels.csv`, `/events.csv`) e si accorciano da soli. L'ora esatta arriva da internet (NTP): senza rete non si scrive il log.
 - L'ultimo segno di vita si salva ogni 5 minuti: la durata di uno spegnimento ha quindi un'imprecisione di pochi minuti.
 - **Riempimenti riconosciuti dal livello:** quando il livello sale è stata aggiunta acqua. Una salita **oltre il 10%** è un *riempimento* (● sul grafico), tra il **3% e il 10%** un *rabbocco* (○), meno del 3% si ignora come rumore. Compaiono nell'elenco eventi con livello prima/dopo e litri stimati. Il filtro dell'elenco sceglie il periodo (1, 3, 7, 30 giorni o tutti) e il tipo (tutti, solo riempimenti, allarmi e accensioni). L'ora è quella del campione (±15 min); il registro dei riempimenti della scheda resta separato e preciso. Le soglie sono `FILL_PCT` e `TOP_PCT` in `data/index.html`.
+
+## Copia su Google Drive (consigliata)
+I dati del logger stanno nella memoria della scheda e si perdono se la scheda si rompe o se ricarichi il filesystem. Per tenerli al sicuro, la scheda li manda a un **foglio Google** tramite uno **script Apps Script**:
+
+1. Il foglio **"G-Studio Tank Level - Storico"** è già nella cartella Drive del progetto.
+2. Aprilo, poi **Estensioni → Apps Script**, incolla `google-apps-script/Code.gs` (c'è anche una copia in Drive) e cambia `CHIAVE` con una frase lunga e casuale.
+3. **Distribuisci → Nuova distribuzione → App web**, "Esegui come: Io", "Chi ha accesso: Chiunque". Autorizza.
+4. Nella pagina: Impostazioni → *Copia su Google Drive*: spunta la casella, incolla l'indirizzo dell'app web (finisce con `/exec`) e la stessa chiave, poi **Invia riga di prova**: nella scheda *Eventi* del foglio compare "Prova di collegamento".
+
+Lo script crea i fogli **Eventi** (accensioni, allarmi, tanica sollevata/rimessa), **Livelli** (un punto ogni 15 minuti) e **Riempimenti** (precisi, con litri). Se manca internet o lo script non risponde, le righe restano in `/outbox.csv` sulla scheda (fino a circa 24 KB) e partono appena possibile: una riga esce dal file solo quando lo script risponde "ok". Riprova ogni 30 secondi, poi ogni 1, 2, 4, 8, 16 minuti. Un gruppo rimandato non crea doppioni nel foglio.
+
+Sicurezza: la scheda manda i dati solo a indirizzi `https://script.google.com/macros/s/…`, e lo script rifiuta chi non conosce la chiave. Indirizzo e chiave restano nella scheda e non tornano mai alla pagina. Come per Telegram, la scheda non verifica il certificato (`setInsecure()`): proteggi la chiave come una password.
