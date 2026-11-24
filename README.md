@@ -10,7 +10,7 @@ Monitora fino a **4 taniche d'acqua** (ora 2 attive): ogni tanica sta su un pian
 ## Collegamenti
 **Celle del kit** (dalle immagini dell'annuncio): 50 kg, 1 mV/V, alimentazione 3-10 V, tre fili con **rosso = centrale** e bianco/nero = estremi; montate misurano 41 × 42,3 mm e sono alte 17,1 mm (calotta con staffa sotto la piastra superiore, piedino sulla piastra di base). Il collegamento delle 4 celle all'HX711 (fili rossi ai pin, giunzioni W1/W2/K1/K2) è in `piano-4-celle.html`.
 
-HX711 alimentati a **3,3 V** dal pin 3V3 dell'ESP32 (mai a 5 V: l'uscita DT arriverebbe a 5 V). Lo schema delle celle è in `piano-4-celle.html`.
+HX711 alimentati a **3,3 V** dal pin 3V3 dell'ESP32 (mai a 5 V: l'uscita DT arriverebbe a 5 V). Lo schema delle celle (`piano-4-celle.html`) è nella cartella Drive `LoggerTaniche`.
 
 | Tanica | HX711 DT | HX711 SCK | Stato |
 |---|---|---|---|
@@ -53,16 +53,12 @@ Nota di sicurezza: il token resta sull'ESP32 e non viene mai rimandato alla pagi
 - `src/main.cpp`: programma principale (WiFi, server web, API, HX711, Telegram)
 - `src/tank_logic.h`: percentuale, allarme e registro dei riempimenti (logica pura)
 - `src/json_lite.h`: piccolo lettore JSON, senza librerie esterne
-- `src/config.h`: WiFi, password iniziale, pin
+- `src/config.h`: pin, display, fuso orario; `src/secrets.example.h`: modello per le reti WiFi (copialo in `src/secrets.h`)
 - `data/index.html`: pagina web (si carica con `uploadfs`)
-- `test/test_logic.cpp`: prove della logica sul computer
-- `piano-4-celle.html`, `piano-appoggio.html`: schizzi del piano e dei collegamenti
-- `test.html`: anteprima della pagina con dati simulati
+- `platformio.ini`: scheda ESP32 (esp32dev) e librerie
 
-## Prove sul computer
-```
-g++ -std=c++17 -Wall -Wextra -Isrc test/test_logic.cpp -o /tmp/test_logic && /tmp/test_logic
-```
+Schemi, anteprima della pagina, prove sul computer, script Google (`Code.gs`) e storico del progetto non sono più qui: restano nella cartella Drive `LoggerTaniche` e nella cronologia di questo repository.
+
 
 ## Cosa è stato verificato e cosa no
 Verificato: la logica (percentuale, allarme, riempimenti, JSON) con le prove sopra; la pagina contro un server che imita l'API; la sintassi di `main.cpp` contro uno stub di Arduino.
@@ -88,7 +84,7 @@ Verificato: la logica (percentuale, allarme, riempimenti, JSON) con le prove sop
 I dati del logger stanno nella memoria della scheda e si perdono se la scheda si rompe o se ricarichi il filesystem. Per tenerli al sicuro, la scheda li manda a un **foglio Google** tramite uno **script Apps Script**:
 
 1. Il foglio **"G-Studio Tank Level - Storico"** è già nella cartella Drive del progetto.
-2. Aprilo, poi **Estensioni → Apps Script**, incolla `google-apps-script/Code.gs` (c'è anche una copia in Drive) e cambia `CHIAVE` con una frase lunga e casuale.
+2. Aprilo, poi **Estensioni → Apps Script**, incolla `Code.gs` (si trova nella cartella Drive `LoggerTaniche`) e cambia `CHIAVE` con una frase lunga e casuale.
 3. **Distribuisci → Nuova distribuzione → App web**, "Esegui come: Io", "Chi ha accesso: Chiunque". Autorizza.
 4. Nella pagina: Impostazioni → *Copia su Google Drive*: spunta la casella, incolla l'indirizzo dell'app web (finisce con `/exec`) e la stessa chiave, poi **Invia riga di prova**: nella scheda *Eventi* del foglio compare "Prova di collegamento".
 

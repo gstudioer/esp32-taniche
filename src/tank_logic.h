@@ -1,6 +1,6 @@
 #pragma once
 // Logica pura (senza Arduino): percentuale, allarme di livello minimo e
-// registro dei riempimenti. Si prova sul computer con test/test_logic.cpp.
+// registro dei riempimenti.
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>

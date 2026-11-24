@@ -281,7 +281,7 @@ static void appendLine(const char* path, const String& line, size_t maxBytes) {
 
 // ------------------------------------------- copia sicura su Google Drive (Apps Script)
 // Ogni evento, punto di livello e riempimento finisce in /outbox.csv e da li' parte verso lo script
-// (google-apps-script/Code.gs), che lo scrive in un foglio Google. Una riga esce dal file solo quando
+// (Code.gs, cartella Drive LoggerTaniche), che lo scrive in un foglio Google. Una riga esce dal file solo quando
 // lo script risponde "ok": se manca internet le righe aspettano e partono dopo.
 constexpr size_t OUTBOX_MAX_BYTES = 24000;
 constexpr int OUTBOX_BATCH = 20;
