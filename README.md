@@ -97,6 +97,6 @@ L'annuncio dà per ogni cella da 50 kg ripetibilità, isteresi e non linearità 
 
 ## Display OLED (scheda ideaspark)
 Il display da 0,96" (SSD1306, I2C) mostra ogni secondo: **nome della rete collegata**, **segnale** in dBm con 4 barre, **minuti e secondi di attività** dall'accensione (i minuti non si fermano a 59: "125 min 07 s") e l'indirizzo IP. Durante l'avvio scrive "Connessione WiFi..." e, se non trova nessuna rete, le istruzioni per la rete di configurazione.
-- Pin del display: `OLED_SDA = 5` e `OLED_SCL = 4` in `src/config.h` (valori tipici di questa scheda, **da verificare**). Se resta spento, guarda nel monitor seriale la riga "OLED trovato a 0x3C" oppure "OLED non trovato" e prova a scambiare i due pin.
+- Pin del display: `OLED_SDA = 5` e `OLED_SCL = 4` in `src/config.h` (**verificati** sulla scheda ideaspark: il display si accende e mostra rete, segnale, tempo di attività e IP). Se resta spento, guarda nel monitor seriale la riga "OLED trovato a 0x3C" oppure "OLED non trovato" e prova a scambiare i due pin.
 - Barre: 4 con segnale ≥ -55 dBm, 3 fino a -67, 2 fino a -75, 1 fino a -85.
 - Libreria: `olikraus/U8g2` (si installa da sola con PlatformIO). Se il display fosse un SH1106 al posto dell'SSD1306, cambia la riga `U8G2_SSD1306_128X64_NONAME_F_HW_I2C` in `src/main.cpp` con `U8G2_SH1106_128X64_NONAME_F_HW_I2C`.
