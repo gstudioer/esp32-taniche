@@ -25,7 +25,7 @@ I pin si cambiano in `src/config.h`. Evita 6-11 (flash), 0/2/12/15 (avvio), 1/3 
 
 ## Installazione (VS Code + PlatformIO)
 1. Apri questa cartella in VS Code con l'estensione PlatformIO.
-2. In `src/config.h` scrivi nome e password della tua rete WiFi (puoi anche saltare: vedi "WiFi" sotto).
+2. Copia `src/secrets.example.h` in `src/secrets.h` e scrivi le tue reti WiFi (fino a due; puoi anche saltare: vedi "WiFi" sotto). `secrets.h` non va su GitHub.
 3. Carica il programma: `pio run -t upload`
 4. Carica la pagina web: `pio run -t uploadfs`
 5. Apri il monitor seriale (`pio device monitor`) per leggere l'indirizzo, poi vai su `http://taniche.local` oppure all'indirizzo IP indicato.
@@ -35,7 +35,7 @@ Accesso: schermata con **PIN** (iniziale `6459`, definito in `src/config.h`). Si
 Per programmare serve un cavo micro-USB **dati** (non di sola ricarica). Se la scheda non si carica, tieni premuto BOOT mentre parte il caricamento.
 
 ## WiFi
-Se l'ESP32 non si collega entro 20 secondi, crea la rete **GStudio-Tank-Setup** (password `tank1234`). Collegati, apri `http://192.168.4.1`, inserisci SSID e password e salva: si riavvia e si collega.
+La scheda conosce fino a **due reti** (in `src/secrets.h`, più una eventuale salvata dalla pagina di configurazione): si collega a quella col **segnale migliore** e, se il WiFi cade, ogni 30 secondi riprova anche sull'altra. Se non si collega a nessuna entro circa 30 secondi, crea la rete **GStudio-Tank-Setup** (password `tank1234`). Collegati, apri `http://192.168.4.1`, inserisci SSID e password e salva: si riavvia e si collega.
 
 ## Uso
 - **Tara e "pieno"**: a tanica vuota premi *Imposta vuota (0%)*, poi riempi e premi *Imposta piena (100%)*. Non servono pesi di taratura.
@@ -98,3 +98,9 @@ Sicurezza: la scheda manda i dati solo a indirizzi `https://script.google.com/ma
 
 ## Precisione attesa
 L'annuncio dà per ogni cella da 50 kg ripetibilità, isteresi e non linearità di 0,3% del fondo scala (fino a circa 150 g per cella). Su una tanica da circa 21 kg il livello può oscillare di qualche punto percentuale, soprattutto subito dopo aver appoggiato la tanica. Se dopo il collaudo compaiono "rabbocchi" finti nel grafico, alza `TOP_PCT` in `data/index.html` (per esempio a 5).
+
+## Display OLED (scheda ideaspark)
+Il display da 0,96" (SSD1306, I2C) mostra ogni secondo: **nome della rete collegata**, **segnale** in dBm con 4 barre, **minuti e secondi di attività** dall'accensione (i minuti non si fermano a 59: "125 min 07 s") e l'indirizzo IP. Durante l'avvio scrive "Connessione WiFi..." e, se non trova nessuna rete, le istruzioni per la rete di configurazione.
+- Pin del display: `OLED_SDA = 5` e `OLED_SCL = 4` in `src/config.h` (valori tipici di questa scheda, **da verificare**). Se resta spento, guarda nel monitor seriale la riga "OLED trovato a 0x3C" oppure "OLED non trovato" e prova a scambiare i due pin.
+- Barre: 4 con segnale ≥ -55 dBm, 3 fino a -67, 2 fino a -75, 1 fino a -85.
+- Libreria: `olikraus/U8g2` (si installa da sola con PlatformIO). Se il display fosse un SH1106 al posto dell'SSD1306, cambia la riga `U8G2_SSD1306_128X64_NONAME_F_HW_I2C` in `src/main.cpp` con `U8G2_SH1106_128X64_NONAME_F_HW_I2C`.

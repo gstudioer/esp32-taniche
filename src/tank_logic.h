@@ -133,4 +133,16 @@ class RefillLog {
   uint32_t lastMs_[8];
 };
 
+// Segnale WiFi: barre da 0 a 4 e un giudizio a parole (per il display).
+inline int signalBars(int rssi) { return rssi >= -55 ? 4 : rssi >= -67 ? 3 : rssi >= -75 ? 2 : rssi >= -85 ? 1 : 0; }
+inline const char* signalLabel(int rssi) {
+  switch (signalBars(rssi)) { case 4: return "ottimo"; case 3: return "buono"; case 2: return "discreto"; case 1: return "debole"; default: return "scarso"; }
+}
+// Secondi di attivita' -> "12 min 34 s" (i minuti non si fermano a 59).
+inline std::string uptimeText(uint64_t s) {
+  char b[40];
+  snprintf(b, sizeof b, "%llu min %02u s", (unsigned long long)(s / 60), (unsigned)(s % 60));
+  return b;
+}
+
 }  // namespace tl

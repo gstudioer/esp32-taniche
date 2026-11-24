@@ -1,10 +1,22 @@
 #pragma once
 // ============================ CONFIGURAZIONE ============================
-// Rete WiFi di partenza (2,4 GHz). Si puo' cambiare anche senza ricompilare:
-// se l'ESP32 non riesce a collegarsi entro 20 s, crea la rete
-// "GStudio-Tank-Setup" con una pagina per inserire SSID e password.
-#define WIFI_SSID_DEFAULT  "NOME_RETE_WIFI"
-#define WIFI_PASS_DEFAULT  "PASSWORD_WIFI"
+// Reti WiFi (solo 2,4 GHz). Nomi e password vere stanno in src/secrets.h, che NON va su GitHub
+// (e' nel .gitignore): copia secrets.example.h in secrets.h e compilalo. La scheda sceglie da sola
+// la rete col segnale migliore tra le due e, se una cade, passa all'altra. Se non ne trova
+// nessuna entro circa 30 s crea la rete "GStudio-Tank-Setup" con una pagina per inserirne una nuova.
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
+#define WIFI_SSID_1 "NOME_RETE_WIFI"
+#define WIFI_PASS_1 "PASSWORD_WIFI"
+#define WIFI_SSID_2 ""
+#define WIFI_PASS_2 ""
+#endif
+
+// Display OLED SSD1306 128x64 della scheda ideaspark (collegato in I2C, indirizzo 0x3C).
+// Se resta spento, scambia i due valori o controlla il messaggio "OLED" nel monitor seriale.
+constexpr int OLED_SDA = 5;
+constexpr int OLED_SCL = 4;
 
 // PIN di accesso alla pagina (4-8 cifre). Si cambia poi da Impostazioni:
 // il nuovo PIN resta salvato nella scheda e questo valore non serve piu'.

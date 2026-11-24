@@ -97,6 +97,14 @@ int main() {
     CHECK(ok && ev.from == 20.0f && ev.to == 85.0f);                     // registro: dal 20%, non dallo 0%
     tl::Presence q; CHECK(q.update(-1, false) == 0 && q.stable == -1.0f); }
 
+  // ---- display: segnale WiFi e tempo di attivita' ----
+  CHECK(tl::signalBars(-40) == 4 && tl::signalBars(-55) == 4 && tl::signalBars(-56) == 3 && tl::signalBars(-67) == 3);
+  CHECK(tl::signalBars(-70) == 2 && tl::signalBars(-80) == 1 && tl::signalBars(-90) == 0);
+  CHECK(std::string(tl::signalLabel(-50)) == "ottimo" && std::string(tl::signalLabel(-90)) == "scarso");
+  CHECK(tl::uptimeText(0) == "0 min 00 s" && tl::uptimeText(59) == "0 min 59 s" && tl::uptimeText(60) == "1 min 00 s");
+  CHECK(tl::uptimeText(754) == "12 min 34 s" && tl::uptimeText(7507) == "125 min 07 s");
+  CHECK(tl::uptimeText(86400ULL * 60) == "86400 min 00 s");                  // 60 giorni: nessun overflow
+
   // ---- JSON ----
   { const char* j = " { \"active\" : [true,false , true], \"names\":[\"Tanica A\",\"Ba\\\"gno\\n\",\"\\u00e8\\u20ac\"], "
                     "\"amin\":[15, 20.5,5], \"cap\":[20,25.5], \"notify\":true, \"tgchat\":\"-100123\", \"x\":{\"a\":[1,2,{\"b\":\"]\"}]}, \"tgon\":false }";

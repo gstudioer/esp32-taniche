@@ -6,6 +6,10 @@
 #include <ESPmDNS.h>
 #include <HTTPClient.h>
 #include <HX711.h>
+#include <U8g2lib.h>
+#include <Wire.h>
+#include <WiFiMulti.h>
+#include <esp_timer.h>
 #include <LittleFS.h>
 #include <Preferences.h>
 #include <WebServer.h>
@@ -45,6 +49,8 @@ static Tank tanks[MAX_TANKS];
 static Config cfg;
 static tl::RefillLog refillLog;
 static WebServer server(80);
+static WiFiMulti wifiMulti;
+static U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, OLED_SCL, OLED_SDA);
 static Preferences prefs;
 static String webPin;                 // PIN di accesso (4-8 cifre)
 static String sessionToken;           // chiave data al browser dopo il PIN; resta valida anche dopo un riavvio
@@ -694,18 +700,73 @@ static const char SETUP_PAGE[] =
     "<p><input name=pass type=password placeholder='Password' style='width:100%;padding:10px'></p>"
     "<p><button style='padding:10px 18px'>Salva e riavvia</button></p></form></body></html>";
 
+// ---------------------------------------------------------------- display
+static uint64_t uptimeSec() { return (uint64_t)(esp_timer_get_time() / 1000000LL); }
+
+// Fino a 5 righe di testo (font 6x10: 21 caratteri per riga).
+static void oledLines(const char* a, const char* b = "", const char* c = "", const char* d = "", const char* e = "") {
+  const char* rows[5] = {a, b, c, d, e};
+  oled.clearBuffer();
+  oled.setFont(u8g2_font_6x10_tf);
+  for (int i = 0; i < 5; i++) oled.drawStr(0, 9 + 12 * i, rows[i]);
+  oled.sendBuffer();
+}
+
+// Schermata di lavoro: rete, segnale (dBm e 4 barre), tempo di attivita', indirizzo.
+static void oledStatus() {
+  char l2[48], l3[32], l4[48], l5[40];
+  const bool ok = WiFi.status() == WL_CONNECTED;
+  const int rssi = ok ? WiFi.RSSI() : -100;
+  snprintf(l4, sizeof l4, "Attivo: %s", tl::uptimeText(uptimeSec()).c_str());
+  if (ok) {
+    snprintf(l2, sizeof l2, "Rete: %s", WiFi.SSID().c_str());
+    snprintf(l3, sizeof l3, "Segnale %d dBm", rssi);
+    snprintf(l5, sizeof l5, "IP %s", WiFi.localIP().toString().c_str());
+  } else {
+    snprintf(l2, sizeof l2, "Rete: nessuna");
+    snprintf(l3, sizeof l3, "Segnale ---");
+    snprintf(l5, sizeof l5, "Ricerca WiFi...");
+  }
+  oled.clearBuffer();
+  oled.setFont(u8g2_font_6x10_tf);
+  oled.drawStr(0, 9, "G-Studio Tank Level");
+  oled.drawStr(0, 21, l2);
+  oled.drawStr(0, 33, l3);
+  oled.drawStr(0, 45, l4);
+  oled.drawStr(0, 57, l5);
+  const int bars = ok ? tl::signalBars(rssi) : 0;
+  for (int k = 0; k < 4; k++) {                    // 4 barre accanto al segnale
+    const int h = 3 + 2 * k, x = 100 + 7 * k;
+    if (k < bars) oled.drawBox(x, 33 - h, 5, h); else oled.drawFrame(x, 33 - h, 5, h);
+  }
+  oled.sendBuffer();
+}
+
+// ------------------------------------------------------------------- WiFi
+// Prova le reti di secrets.h (e quella eventualmente salvata dalla pagina di configurazione)
+// e si collega a quella col segnale migliore.
 static bool connectWifi() {
-  const String ssid = prefs.getString("ssid", WIFI_SSID_DEFAULT);
-  const String pass = prefs.getString("wpass", WIFI_PASS_DEFAULT);
   WiFi.mode(WIFI_STA);
   WiFi.setHostname(HOSTNAME);
   WiFi.setAutoReconnect(true);
-  WiFi.begin(ssid.c_str(), pass.c_str());
-  Serial.print("WiFi");
-  const uint32_t t0 = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) { delay(500); Serial.print("."); }
-  Serial.println();
+  const String saved = prefs.getString("ssid", "");
+  const String savedPass = prefs.getString("wpass", "");
+  int n = 0;
+  if (strlen(WIFI_SSID_1)) { wifiMulti.addAP(WIFI_SSID_1, WIFI_PASS_1); n++; }
+  if (strlen(WIFI_SSID_2)) { wifiMulti.addAP(WIFI_SSID_2, WIFI_PASS_2); n++; }
+  if (saved.length()) { wifiMulti.addAP(saved.c_str(), savedPass.c_str()); n++; }
+  Serial.printf("WiFi: %d reti note, cerco la migliore\n", n);
+  oledLines("G-Studio Tank Level", "Connessione WiFi...", WIFI_SSID_1, WIFI_SSID_2);
+  for (int tentativo = 0; tentativo < 2 && WiFi.status() != WL_CONNECTED; tentativo++) wifiMulti.run(15000);
+  if (WiFi.status() == WL_CONNECTED) Serial.println("WiFi collegato a " + WiFi.SSID());
   return WiFi.status() == WL_CONNECTED;
+}
+
+// Se il WiFi cade, ogni 30 s riprova (anche sull'altra rete).
+static void wifiKeepAlive() {
+  static uint32_t lastOk = 0;
+  if (WiFi.status() == WL_CONNECTED) { lastOk = millis(); return; }
+  if (millis() - lastOk > 30000UL) { lastOk = millis(); wifiMulti.run(10000); }
 }
 
 // Rete di configurazione: serve a inserire SSID e password senza ricompilare.
@@ -713,6 +774,7 @@ static void setupAccessPoint() {
   Serial.println("WiFi non collegato: rete di configurazione " SETUP_AP_SSID);
   WiFi.mode(WIFI_AP);
   WiFi.softAP(SETUP_AP_SSID, SETUP_AP_PASS);
+  oledLines("WiFi non trovato", "Collegati alla rete:", SETUP_AP_SSID, "poi apri", "192.168.4.1");
   server.on("/", HTTP_GET, [] { server.send(200, "text/html", SETUP_PAGE); });
   server.on("/save", HTTP_POST, [] {
     prefs.putString("ssid", server.arg("ssid"));
@@ -730,6 +792,11 @@ void setup() {
   Serial.begin(115200);
   delay(300);
   Serial.println("\nG-Studio Tank Level");
+
+  oled.begin();
+  Wire.beginTransmission(0x3C);
+  Serial.println(Wire.endTransmission() == 0 ? "OLED trovato a 0x3C" : "OLED non trovato: controlla OLED_SDA e OLED_SCL in config.h");
+  oledLines("G-Studio Tank Level", "Avvio...");
 
   if (!LittleFS.begin(true)) Serial.println("LittleFS: errore");
   prefs.begin("taniche", false);
@@ -783,4 +850,7 @@ void loop() {
   if (now - lastSlow >= 2000) { lastSlow = now; slowTick(); loggerTick(); }
   telegramPump();
   gdPump();
+  wifiKeepAlive();
+  static uint32_t lastOled = 0;
+  if (now - lastOled >= 1000) { lastOled = now; oledStatus(); }
 }
