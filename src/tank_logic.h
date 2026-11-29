@@ -7,6 +7,9 @@
 #include <string>
 #include <vector>
 
+// Suoni dei pulsanti: voce (amplificatore) o bip (buzzer passivo).
+enum SoundId : uint8_t { SND_T1, SND_T2, SND_T3, SND_T4, SND_VUOTA, SND_PIENA, SND_TICK, SND_OK, SND_ERR };
+
 namespace tl {
 
 constexpr float REFILL_MIN = 8.0f;        // punti di salita per iniziare un riempimento
@@ -177,5 +180,25 @@ struct Button {
     return NONE;
   }
 };
+
+// Sequenza di note per il buzzer passivo (freq 0 = pausa). La tanica N fa N bip,
+// "vuota" scende, "piena" sale, l'errore e' una nota bassa che cala.
+constexpr int BUZZ_MAX_NOTES = 8;
+struct Note { uint16_t freq, ms; };
+inline int buzzNotes(SoundId id, Note* out) {
+  int n = 0;
+  auto add = [&](int f, int ms) { out[n].freq = (uint16_t)f; out[n].ms = (uint16_t)ms; n++; };
+  switch (id) {
+    case SND_T1: case SND_T2: case SND_T3: case SND_T4:
+      for (int k = 0; k <= (int)id - (int)SND_T1; k++) { if (k) add(0, 130); add(2600, 140); }
+      break;
+    case SND_VUOTA: add(2400, 120); add(1700, 120); add(1100, 200); break;
+    case SND_PIENA: add(1100, 120); add(1700, 120); add(2400, 200); break;
+    case SND_TICK: add(2600, 20); break;
+    case SND_OK: add(1200, 80); add(1800, 110); break;
+    case SND_ERR: add(700, 220); add(0, 40); add(500, 320); break;
+  }
+  return n;
+}
 
 }  // namespace tl

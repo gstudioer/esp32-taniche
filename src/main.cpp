@@ -9,7 +9,6 @@
 #include <U8g2lib.h>
 #include <Wire.h>
 #include <WiFiMulti.h>
-#include <driver/i2s.h>
 #include <esp_timer.h>
 #include <LittleFS.h>
 #include <Preferences.h>
@@ -21,7 +20,10 @@
 #include "config.h"
 #include "json_lite.h"
 #include "tank_logic.h"
+#if AUDIO_MODE == AUDIO_VOICE
+#include <driver/i2s.h>
 #include "voci.h"
+#endif
 
 struct Tank {
   HX711 hx;
@@ -768,9 +770,9 @@ static void oledStatus() {
 }
 
 // ------------------------------------------------- altoparlante e pulsanti
-enum SoundId : uint8_t { SND_T1, SND_T2, SND_T3, SND_T4, SND_VUOTA, SND_PIENA, SND_TICK, SND_OK, SND_ERR };
 static QueueHandle_t audioQueue = nullptr;
 
+#if AUDIO_MODE == AUDIO_VOICE
 static void audioInit() {
   i2s_config_t c;
   memset(&c, 0, sizeof c);
@@ -858,6 +860,30 @@ static void audioTask(void*) {
     i2s_zero_dma_buffer(I2S_NUM_0);
   }
 }
+#else   // AUDIO_BUZZER: buzzer passivo pilotato con il PWM (LEDC)
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+static void audioInit() { ledcAttach(PIN_BUZZER, 2000, 8); ledcWriteTone(PIN_BUZZER, 0); }
+static void buzzSet(int freq) { ledcWriteTone(PIN_BUZZER, freq); }
+#else
+constexpr int BUZZER_CH = 0;
+static void audioInit() { ledcSetup(BUZZER_CH, 2000, 8); ledcAttachPin(PIN_BUZZER, BUZZER_CH); ledcWriteTone(BUZZER_CH, 0); }
+static void buzzSet(int freq) { ledcWriteTone(BUZZER_CH, freq); }
+#endif
+
+static void audioTask(void*) {
+  uint8_t id;
+  tl::Note notes[tl::BUZZ_MAX_NOTES];
+  for (;;) {
+    if (xQueueReceive(audioQueue, &id, portMAX_DELAY) != pdTRUE) continue;
+    const int n = tl::buzzNotes((SoundId)id, notes);
+    for (int k = 0; k < n; k++) {
+      buzzSet(notes[k].freq);                      // freq 0 = pausa
+      vTaskDelay(pdMS_TO_TICKS(notes[k].ms));
+    }
+    buzzSet(0);
+  }
+}
+#endif
 
 static void sound(SoundId id) {
   if (audioQueue) xQueueSend(audioQueue, &id, 0);

@@ -43,10 +43,19 @@ constexpr int PIN_BTN_EMPTY = 14;
 constexpr int PIN_BTN_FULL  = 13;
 constexpr uint32_t BTN_HOLD_MS = 1200;
 
-// Altoparlante: amplificatore I2S (es. MAX98357A) con altoparlante da 4-8 ohm.
+// Suono dei pulsanti: AUDIO_BUZZER = bip con un buzzer PASSIVO su PIN_BUZZER (la tanica N fa N bip,
+// "vuota" scende, "piena" sale); AUDIO_VOICE = frasi parlate con amplificatore I2S + altoparlante.
+// Con AUDIO_BUZZER le frasi (voci.h) non vengono compilate e il programma e' piu' leggero.
+#define AUDIO_VOICE 1
+#define AUDIO_BUZZER 2
+#ifndef AUDIO_MODE
+#define AUDIO_MODE AUDIO_BUZZER
+#endif
+constexpr int PIN_BUZZER = 23;        // buzzer passivo: + su questo pin, - su GND
+// solo AUDIO_VOICE: amplificatore I2S (es. MAX98357A) con altoparlante da 4-8 ohm
 constexpr int PIN_I2S_BCLK = 18;
 constexpr int PIN_I2S_LRC  = 19;
 constexpr int PIN_I2S_DIN  = 23;
-constexpr int AUDIO_VOLUME = 35;      // 0-100: parti basso, e' molto forte con un altoparlante piccolo
+constexpr int AUDIO_VOLUME = 35;      // 0-100 (solo voce): parti basso, e' molto forte con un altoparlante piccolo
 
 constexpr float EMA_ALPHA = 0.2f;   // filtro sulla lettura: piu' basso = piu' stabile, piu' lento
