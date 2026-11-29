@@ -16,10 +16,10 @@ HX711 alimentati a **3,3 V** dal pin 3V3 dell'ESP32 (mai a 5 V: l'uscita DT arri
 |---|---|---|---|
 | 1 | GPIO32 | GPIO33 | attiva |
 | 2 | GPIO25 | GPIO26 | attiva |
-| 3 | GPIO27 | GPIO14 | predisposta |
-| 4 | GPIO34 (solo ingresso) | GPIO13 | predisposta |
+| 3 | GPIO16 | GPIO17 | predisposta |
+| 4 | GPIO21 | GPIO22 | predisposta |
 
-I pin si cambiano in `src/config.h`. Evita 6-11 (flash), 0/2/12/15 (avvio), 1/3 (seriale) e 4/5 (OLED della ideaspark). L'HX711 sta sulla piastra, tra le due piastre insieme alle 4 celle: verso la scatola vanno 4 fili (VCC, GND, DT, SCK).
+I pin si cambiano in `src/config.h`. Evita 6-11 (flash), 0/2/12/15 (avvio), 1/3 (seriale) e 4/5 (OLED della ideaspark). Altri pin in uso: pulsanti 27, 14, 13 e amplificatore audio 18, 19, 23. L'HX711 sta sulla piastra, tra le due piastre insieme alle 4 celle: verso la scatola vanno 4 fili (VCC, GND, DT, SCK).
 
 **Tanica sollevata:** se la togli dal piano per riempirla, la lettura scende sotto "vuota" di oltre il 3%: la pagina mostra "tanica rimossa", l'allarme si sospende e, quando la rimetti, il riempimento si registra dal livello che c'era prima di sollevarla. Finché è sollevata, i pulsanti "Imposta vuota" e "Imposta piena" sono disattivati (il firmware rifiuta anche la richiesta).
 
@@ -100,3 +100,31 @@ Il display da 0,96" (SSD1306, I2C) mostra ogni secondo: **nome della rete colleg
 - Pin del display: `OLED_SDA = 5` e `OLED_SCL = 4` in `src/config.h` (**verificati** sulla scheda ideaspark: il display si accende e mostra rete, segnale, tempo di attività e IP). Se resta spento, guarda nel monitor seriale la riga "OLED trovato a 0x3C" oppure "OLED non trovato" e prova a scambiare i due pin.
 - Barre: 4 con segnale ≥ -55 dBm, 3 fino a -67, 2 fino a -75, 1 fino a -85.
 - Libreria: `olikraus/U8g2` (si installa da sola con PlatformIO). Se il display fosse un SH1106 al posto dell'SSD1306, cambia la riga `U8G2_SSD1306_128X64_NONAME_F_HW_I2C` in `src/main.cpp` con `U8G2_SH1106_128X64_NONAME_F_HW_I2C`.
+
+## Altoparlante e pulsanti
+Tre pulsanti e un altoparlante permettono di calibrare senza aprire la pagina.
+
+**Pezzi:** 3 pulsanti normalmente aperti (da pannello o a due fili), 1 modulo amplificatore I2S **MAX98357A**, 1 altoparlante da 4-8 ohm (1-3 W, anche piccolo), 1 condensatore elettrolitico da 470 uF vicino all'amplificatore. Un pin dell'ESP32 non basta a pilotare un altoparlante: serve l'amplificatore.
+
+| Funzione | Pin ESP32 | Collegamento |
+|---|---|---|
+| Selezione tanica | GPIO27 | un contatto al pin, l'altro a GND |
+| Imposta vuota (0%) | GPIO14 | un contatto al pin, l'altro a GND |
+| Imposta piena (100%) | GPIO13 | un contatto al pin, l'altro a GND |
+| Amplificatore LRC (word select) | GPIO19 | LRC |
+| Amplificatore BCLK | GPIO18 | BCLK |
+| Amplificatore DIN | GPIO23 | DIN |
+| Amplificatore VIN | pin VIN della scheda (5 V) | alimentazione, non i 3,3 V |
+| Amplificatore GND | GND | massa comune |
+| SD e GAIN dell'amplificatore | non collegati | |
+
+**Come si usano**
+- **Selezione tanica:** la prima pressione dice la tanica scelta ("Tanica uno"); le pressioni successive (entro 5 secondi) passano alla prossima tanica **attiva** e la annunciano: "Tanica uno", "Tanica due", poi di nuovo "Tanica uno". Con una sola tanica attiva dice sempre quella. Il display mostra la tanica scelta e il suo livello nella prima riga.
+- **Imposta vuota / Imposta piena:** vanno **tenuti premuti circa 1 secondo** (un tocco breve fa solo un "tic"): così non si calibra per sbaglio. Assegnano lo 0% o il 100% **alla tanica scelta**, come i pulsanti della pagina. Due note in salita e la voce "Vuota impostata" / "Piena impostata" confermano; una nota bassa dice che non si può fare (tanica sollevata o nessuna lettura).
+- Le frasi dicono sempre il numero della tanica ("Tanica uno"), anche se hai dato un nome diverso alla tanica nelle impostazioni.
+- Volume: `AUDIO_VOLUME` in `src/config.h` (0-100, predefinito 35).
+- Le frasi sono in `src/voci.h` (voce sintetica italiana, 11025 Hz, 8 bit); per cambiarle vedi il commento in cima al file.
+
+**Partizioni:** le frasi occupano circa 73 KB di flash, quindi `platformio.ini` usa lo schema `huge_app.csv` (3 MB per il programma, senza aggiornamenti via WiFi). Dopo il primo caricamento con questo schema fai `pio run -t upload` e poi `pio run -t uploadfs`; la calibrazione salvata resta.
+
+**Non verificato:** il codice dei pulsanti e dell'audio non è stato compilato con PlatformIO né provato con un amplificatore vero. La logica (selezione, antirimbalzo, pressione lunga) è provata con test sul computer. Il suono dipende da amplificatore e altoparlante: se è distorto abbassa `AUDIO_VOLUME`.

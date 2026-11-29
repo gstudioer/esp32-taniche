@@ -145,4 +145,37 @@ inline std::string uptimeText(uint64_t s) {
   return b;
 }
 
+// Prossima tanica attiva dopo "cur" (si riparte da capo); -1 se non ce ne sono.
+inline int nextActive(int cur, const bool* active, int n) {
+  for (int k = 1; k <= n; k++) {
+    const int i = (((cur + k) % n) + n) % n;
+    if (active[i]) return i;
+  }
+  return -1;
+}
+
+// Pulsante "selezione": se e' passato un po' dall'ultima pressione annuncia la tanica gia' scelta,
+// altrimenti passa alla successiva (cosi' due pressioni di fila dicono "Tanica 1", "Tanica 2").
+inline int selectStep(int cur, const bool* active, int n, bool advance) {
+  if (!advance && cur >= 0 && cur < n && active[cur]) return cur;
+  return nextActive(cur, active, n);
+}
+
+// Pulsante con antirimbalzo (30 ms) e pressione lunga: update() va chiamato spesso (ogni 10 ms).
+struct Button {
+  enum Ev { NONE, PRESSED, HELD, RELEASED_SHORT };
+  bool state = false, last = false, heldSent = false;
+  uint32_t changedMs = 0, pressMs = 0;
+  Ev update(bool raw, uint32_t now, uint32_t holdMs) {
+    if (raw != last) { last = raw; changedMs = now; }
+    if (raw != state && (uint32_t)(now - changedMs) >= 30) {
+      state = raw;
+      if (state) { pressMs = now; heldSent = false; return PRESSED; }
+      return heldSent ? NONE : RELEASED_SHORT;
+    }
+    if (state && !heldSent && (uint32_t)(now - pressMs) >= holdMs) { heldSent = true; return HELD; }
+    return NONE;
+  }
+};
+
 }  // namespace tl

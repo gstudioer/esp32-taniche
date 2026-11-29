@@ -29,12 +29,24 @@ constexpr int OLED_SCL = 4;
 #define SETUP_AP_SSID      "GStudio-Tank-Setup"
 #define SETUP_AP_PASS      "tank1234"
 
-// ESP32 classica (ESP-WROOM-32): pin di ogni HX711, tutti sulle file di contatti
-// D32 D33 D25 D26 D27 D14 D34 D13. Evitano la flash (6-11), l'avvio (0, 2, 12, 15),
-// la seriale (1, 3) e l'OLED della scheda ideaspark (4, 5). Il 34 e' solo ingresso:
-// va bene per DT (e' l'HX711 che manda i dati), non per SCK.
+// ESP32 classica (ESP-WROOM-32): pin di ogni HX711. Tanica 1 e 2 stanno su D32/D33 e D25/D26
+// (file J2); le predisposte 3 e 4 su RX2/TX2 (16/17) e D21/D22. Si evitano la flash (6-11),
+// l'avvio (0, 2, 12, 15), la seriale (1, 3) e l'OLED della scheda ideaspark (4, 5).
 constexpr int MAX_TANKS = 4;
-constexpr int PIN_DT[MAX_TANKS]  = {32, 25, 27, 34};
-constexpr int PIN_SCK[MAX_TANKS] = {33, 26, 14, 13};
+constexpr int PIN_DT[MAX_TANKS]  = {32, 25, 16, 21};
+constexpr int PIN_SCK[MAX_TANKS] = {33, 26, 17, 22};
+
+// Tre pulsanti verso GND (usano la resistenza interna): selezione tanica, imposta vuota (0%),
+// imposta piena (100%). Vuota e piena vanno TENUTI PREMUTI mezzo secondo per evitare errori.
+constexpr int PIN_BTN_SEL   = 27;
+constexpr int PIN_BTN_EMPTY = 14;
+constexpr int PIN_BTN_FULL  = 13;
+constexpr uint32_t BTN_HOLD_MS = 1200;
+
+// Altoparlante: amplificatore I2S (es. MAX98357A) con altoparlante da 4-8 ohm.
+constexpr int PIN_I2S_BCLK = 18;
+constexpr int PIN_I2S_LRC  = 19;
+constexpr int PIN_I2S_DIN  = 23;
+constexpr int AUDIO_VOLUME = 35;      // 0-100: parti basso, e' molto forte con un altoparlante piccolo
 
 constexpr float EMA_ALPHA = 0.2f;   // filtro sulla lettura: piu' basso = piu' stabile, piu' lento

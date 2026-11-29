@@ -9,6 +9,7 @@
 #include <U8g2lib.h>
 #include <Wire.h>
 #include <WiFiMulti.h>
+#include <driver/i2s.h>
 #include <esp_timer.h>
 #include <LittleFS.h>
 #include <Preferences.h>
@@ -20,6 +21,7 @@
 #include "config.h"
 #include "json_lite.h"
 #include "tank_logic.h"
+#include "voci.h"
 
 struct Tank {
   HX711 hx;
@@ -565,21 +567,30 @@ static void handleConfigPost() {
 }
 
 // Tara (tanica vuota = 0%) o "pieno" (100%): salva la lettura attuale.
-static void handleAction(bool isTare) {
-  if (!auth()) return;
-  const int i = server.arg("tank").toInt();
-  if (i < 0 || i >= MAX_TANKS || !cfg.active[i] || !tanks[i].hasValue) { server.send(400, "text/plain", "errore"); return; }
+// Imposta lo 0% (isTare) o il 100% della tanica i con la lettura di adesso. Serve alla pagina e ai pulsanti.
+// Ritorna false e un messaggio breve se non si puo' fare (tanica non valida, nessuna lettura, tanica sollevata).
+static bool calibrate(int i, bool isTare, const char** err) {
+  if (i < 0 || i >= MAX_TANKS || !cfg.active[i]) { *err = "tanica non valida"; return false; }
   Tank& t = tanks[i];
+  if (!t.hasValue) { *err = "nessuna lettura"; return false; }
   // Con la tanica sollevata la lettura e' quella della sola piastra: tara e "pieno" sarebbero sbagliati.
   if (t.presence.removed || tl::tankRemoved(t.filtered, t.emptyRaw, t.fullRaw, t.tared, t.calibrated)) {
-    server.send(409, "text/plain", "tanica rimossa");
-    return;
+    *err = "tanica rimossa";
+    return false;
   }
   if (isTare) { t.emptyRaw = (long)t.filtered; t.tared = true; }
   else        { t.fullRaw = (long)t.filtered; t.calibrated = true; }
   t.refill.reset();                               // tara e "pieno" non sono riempimenti
   saveTank(i);
-  server.send(200, "text/plain", "ok");
+  return true;
+}
+
+static void handleAction(bool isTare) {
+  if (!auth()) return;
+  const int i = server.arg("tank").toInt();
+  const char* err = "";
+  if (calibrate(i, isTare, &err)) { server.send(200, "text/plain", "ok"); return; }
+  server.send(strcmp(err, "tanica rimossa") == 0 ? 409 : 400, "text/plain", err);
 }
 
 static void handleLogGet() {
@@ -712,9 +723,22 @@ static void oledLines(const char* a, const char* b = "", const char* c = "", con
   oled.sendBuffer();
 }
 
-// Schermata di lavoro: rete, segnale (dBm e 4 barre), tempo di attivita', indirizzo.
+static volatile int selTank = 0;                  // tanica scelta con il pulsante "selezione"
+static char oledNote[24] = "";                    // messaggio breve al posto dell'IP (pulsanti)
+static volatile uint32_t oledNoteUntil = 0;
+static void setNote(const char* t) {
+  strncpy(oledNote, t, sizeof oledNote - 1);
+  oledNote[sizeof oledNote - 1] = 0;
+  oledNoteUntil = millis() + 3000;
+}
+
+// Schermata di lavoro: tanica scelta, rete, segnale (dBm e 4 barre), tempo di attivita', indirizzo.
 static void oledStatus() {
-  char l2[48], l3[32], l4[48], l5[40];
+  char l1[32], l2[48], l3[32], l4[48], l5[40];
+  const int sel = selTank;
+  const float sp = (sel >= 0 && sel < MAX_TANKS && cfg.active[sel]) ? tankPercent(sel) : -1.0f;
+  if (sp >= 0) snprintf(l1, sizeof l1, "Sel: Tanica %d  %.0f%%", sel + 1, sp);
+  else snprintf(l1, sizeof l1, "Sel: Tanica %d  --", sel + 1);
   const bool ok = WiFi.status() == WL_CONNECTED;
   const int rssi = ok ? WiFi.RSSI() : -100;
   snprintf(l4, sizeof l4, "Attivo: %s", tl::uptimeText(uptimeSec()).c_str());
@@ -729,7 +753,8 @@ static void oledStatus() {
   }
   oled.clearBuffer();
   oled.setFont(u8g2_font_6x10_tf);
-  oled.drawStr(0, 9, "G-Studio Tank Level");
+  if (millis() < oledNoteUntil) snprintf(l5, sizeof l5, "%s", oledNote);   // messaggio dei pulsanti
+  oled.drawStr(0, 9, l1);
   oled.drawStr(0, 21, l2);
   oled.drawStr(0, 33, l3);
   oled.drawStr(0, 45, l4);
@@ -740,6 +765,150 @@ static void oledStatus() {
     if (k < bars) oled.drawBox(x, 33 - h, 5, h); else oled.drawFrame(x, 33 - h, 5, h);
   }
   oled.sendBuffer();
+}
+
+// ------------------------------------------------- altoparlante e pulsanti
+enum SoundId : uint8_t { SND_T1, SND_T2, SND_T3, SND_T4, SND_VUOTA, SND_PIENA, SND_TICK, SND_OK, SND_ERR };
+static QueueHandle_t audioQueue = nullptr;
+
+static void audioInit() {
+  i2s_config_t c;
+  memset(&c, 0, sizeof c);
+  c.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_TX);
+  c.sample_rate = VOCE_RATE;
+  c.bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT;
+  c.channel_format = I2S_CHANNEL_FMT_RIGHT_LEFT;   // la stessa voce su entrambi i canali: volume pieno
+  c.communication_format = I2S_COMM_FORMAT_STAND_I2S;
+  c.intr_alloc_flags = ESP_INTR_FLAG_LEVEL1;
+  c.dma_buf_count = 6;
+  c.dma_buf_len = 128;
+  c.tx_desc_auto_clear = true;                     // a riposo manda silenzio
+  if (i2s_driver_install(I2S_NUM_0, &c, 0, NULL) != ESP_OK) { Serial.println("Audio: I2S non partito"); return; }
+  i2s_pin_config_t p;
+  memset(&p, 0, sizeof p);
+  p.mck_io_num = I2S_PIN_NO_CHANGE;
+  p.bck_io_num = PIN_I2S_BCLK;
+  p.ws_io_num = PIN_I2S_LRC;
+  p.data_out_num = PIN_I2S_DIN;
+  p.data_in_num = I2S_PIN_NO_CHANGE;
+  i2s_set_pin(I2S_NUM_0, &p);
+  i2s_zero_dma_buffer(I2S_NUM_0);
+}
+
+// Manda n campioni mono (16 bit) all'amplificatore, ripetuti su sinistra e destra.
+static void i2sWriteMono(const int16_t* mono, size_t n) {
+  int16_t st[512];
+  size_t done = 0;
+  while (done < n) {
+    size_t chunk = n - done;
+    if (chunk > 256) chunk = 256;
+    for (size_t k = 0; k < chunk; k++) { st[2 * k] = mono[done + k]; st[2 * k + 1] = mono[done + k]; }
+    size_t written = 0;
+    i2s_write(I2S_NUM_0, st, chunk * 4, &written, portMAX_DELAY);
+    done += chunk;
+  }
+}
+
+static void playPcm8(const uint8_t* data, uint32_t len) {
+  int16_t mono[256];
+  for (uint32_t pos = 0; pos < len;) {
+    const uint32_t chunk = (len - pos) < 256 ? (len - pos) : 256;
+    for (uint32_t k = 0; k < chunk; k++) {
+      const int v = (int)pgm_read_byte(data + pos + k) - 128;           // -128..127
+      mono[k] = (int16_t)(v * 256 * AUDIO_VOLUME / 100);
+    }
+    i2sWriteMono(mono, chunk);
+    pos += chunk;
+  }
+}
+
+static void playTone(int freq, int ms) {
+  const int n = (int)((uint32_t)VOCE_RATE * ms / 1000);
+  const int ramp = VOCE_RATE / 200;                                      // 5 ms dentro e fuori: niente scatti
+  int16_t mono[256];
+  for (int pos = 0; pos < n;) {
+    const int chunk = (n - pos) < 256 ? (n - pos) : 256;
+    for (int k = 0; k < chunk; k++) {
+      const int idx = pos + k;
+      float env = 1.0f;
+      if (idx < ramp) env = (float)idx / ramp;
+      else if (n - idx < ramp) env = (float)(n - idx) / ramp;
+      mono[k] = (int16_t)(sinf(2.0f * 3.14159265f * freq * idx / VOCE_RATE) * 12000.0f * env * AUDIO_VOLUME / 100.0f);
+    }
+    i2sWriteMono(mono, chunk);
+    pos += chunk;
+  }
+}
+
+static void audioTask(void*) {
+  uint8_t id;
+  for (;;) {
+    if (xQueueReceive(audioQueue, &id, portMAX_DELAY) != pdTRUE) continue;
+    switch (id) {
+      case SND_T1: playPcm8(VOCE_TANICA_1, VOCE_TANICA_1_LEN); break;
+      case SND_T2: playPcm8(VOCE_TANICA_2, VOCE_TANICA_2_LEN); break;
+      case SND_T3: playPcm8(VOCE_TANICA_3, VOCE_TANICA_3_LEN); break;
+      case SND_T4: playPcm8(VOCE_TANICA_4, VOCE_TANICA_4_LEN); break;
+      case SND_VUOTA: playPcm8(VOCE_VUOTA, VOCE_VUOTA_LEN); break;
+      case SND_PIENA: playPcm8(VOCE_PIENA, VOCE_PIENA_LEN); break;
+      case SND_TICK: playTone(1800, 25); break;
+      case SND_OK: playTone(1200, 80); playTone(1800, 110); break;      // due note in salita: fatto
+      case SND_ERR: playTone(300, 250); break;                          // nota bassa: non fatto
+    }
+    i2s_zero_dma_buffer(I2S_NUM_0);
+  }
+}
+
+static void sound(SoundId id) {
+  if (audioQueue) xQueueSend(audioQueue, &id, 0);
+}
+
+// "Selezione tanica": la prima pressione dice la tanica scelta, le successive passano alla prossima.
+static void onSelect(uint32_t now) {
+  static uint32_t lastPress = 0;
+  const bool advance = lastPress != 0 && (uint32_t)(now - lastPress) < 5000;
+  lastPress = now;
+  const int n = tl::selectStep(selTank, cfg.active, MAX_TANKS, advance);
+  if (n < 0) { sound(SND_ERR); return; }
+  selTank = n;
+  sound((SoundId)(SND_T1 + n));                    // "Tanica uno", "Tanica due"...
+  char b[24];
+  snprintf(b, sizeof b, "Selez.: Tanica %d", n + 1);
+  setNote(b);
+}
+
+// "Imposta vuota" / "Imposta piena" tenuti premuti: assegnano 0% o 100% alla tanica scelta.
+static void onCalibrate(bool isTare) {
+  const int i = selTank;
+  const char* err = "";
+  if (!calibrate(i, isTare, &err)) { sound(SND_ERR); setNote(err); return; }
+  sound(SND_OK);
+  sound(isTare ? SND_VUOTA : SND_PIENA);
+  char b[24];
+  snprintf(b, sizeof b, "T%d %s", i + 1, isTare ? "vuota 0%" : "piena 100%");
+  setNote(b);
+}
+
+static void inputTask(void*) {
+  pinMode(PIN_BTN_SEL, INPUT_PULLUP);
+  pinMode(PIN_BTN_EMPTY, INPUT_PULLUP);
+  pinMode(PIN_BTN_FULL, INPUT_PULLUP);
+  tl::Button bSel, bEmpty, bFull;
+  for (;;) {
+    const uint32_t now = millis();
+    if (selTank < 0 || selTank >= MAX_TANKS || !cfg.active[selTank]) {   // la tanica scelta e' stata disattivata
+      const int f = tl::nextActive(MAX_TANKS - 1, cfg.active, MAX_TANKS);
+      if (f >= 0) selTank = f;
+    }
+    if (bSel.update(digitalRead(PIN_BTN_SEL) == LOW, now, BTN_HOLD_MS) == tl::Button::PRESSED) onSelect(now);
+    const tl::Button::Ev e1 = bEmpty.update(digitalRead(PIN_BTN_EMPTY) == LOW, now, BTN_HOLD_MS);
+    if (e1 == tl::Button::PRESSED) { sound(SND_TICK); setNote("Tieni premuto: 0%"); }
+    else if (e1 == tl::Button::HELD) onCalibrate(true);
+    const tl::Button::Ev e2 = bFull.update(digitalRead(PIN_BTN_FULL) == LOW, now, BTN_HOLD_MS);
+    if (e2 == tl::Button::PRESSED) { sound(SND_TICK); setNote("Tieni premuto: 100%"); }
+    else if (e2 == tl::Button::HELD) onCalibrate(false);
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
 }
 
 // ------------------------------------------------------------------- WiFi
@@ -809,6 +978,12 @@ void setup() {
   loadTanks();
   loadLog();
   for (int i = 0; i < MAX_TANKS; i++) tanks[i].hx.begin(PIN_DT[i], PIN_SCK[i]);
+
+  // Altoparlante e pulsanti: partono quando memoria e impostazioni sono pronte.
+  audioInit();
+  audioQueue = xQueueCreate(8, sizeof(uint8_t));
+  xTaskCreate(audioTask, "audio", 6144, nullptr, 1, nullptr);
+  xTaskCreate(inputTask, "pulsanti", 6144, nullptr, 2, nullptr);
 
   if (!connectWifi()) setupAccessPoint();         // non ritorna
   Serial.print("Indirizzo: http://");
