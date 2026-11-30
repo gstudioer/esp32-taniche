@@ -769,6 +769,46 @@ static void oledStatus() {
   oled.sendBuffer();
 }
 
+// Schermata delle celle: schermo diviso in due meta' (sinistra/destra), una per tanica.
+// Mostra le prime due taniche attive: livello %, lettura grezza dell'HX711 e litri stimati.
+static void oledCells() {
+  int idx[2] = {-1, -1};
+  for (int i = 0, n = 0; i < MAX_TANKS && n < 2; i++)
+    if (cfg.active[i]) idx[n++] = i;
+  oled.clearBuffer();
+  oled.drawVLine(63, 0, 64);                        // linea di separazione
+  for (int h = 0; h < 2; h++) {
+    const int x0 = h * 65;                          // 0..62 e 65..127
+    char buf[24];
+    if (idx[h] < 0) {
+      oled.setFont(u8g2_font_6x10_tf);
+      oled.drawStr(x0 + 2, 36, "(vuoto)");
+      continue;
+    }
+    const int i = idx[h];
+    const Tank& t = tanks[i];
+    oled.setFont(u8g2_font_6x10_tf);
+    snprintf(buf, sizeof buf, "Tanica %d", i + 1);
+    oled.drawStr(x0 + 2, 9, buf);
+    const float p = tankPercent(i);
+    oled.setFont(u8g2_font_logisoso16_tf);
+    if (p >= 0) snprintf(buf, sizeof buf, "%.0f%%", p); else snprintf(buf, sizeof buf, "--");
+    oled.drawStr(x0 + 2, 32, buf);
+    oled.setFont(u8g2_font_6x10_tf);
+    if (t.hasValue) snprintf(buf, sizeof buf, "%ld", (long)t.filtered); else snprintf(buf, sizeof buf, "no dati");
+    oled.drawStr(x0 + 2, 46, buf);
+    if (p >= 0) snprintf(buf, sizeof buf, "%.1f L", cfg.cap[i] * p / 100.0f); else buf[0] = 0;
+    oled.drawStr(x0 + 2, 58, buf);
+  }
+  oled.sendBuffer();
+}
+
+// Alterna le due schermate ogni 5 secondi; un messaggio dei pulsanti forza la schermata di stato.
+static void oledTick() {
+  const bool cells = (millis() / 5000UL) % 2 == 1;
+  if (cells && millis() >= oledNoteUntil) oledCells(); else oledStatus();
+}
+
 // ------------------------------------------------- altoparlante e pulsanti
 static QueueHandle_t audioQueue = nullptr;
 
@@ -1053,5 +1093,5 @@ void loop() {
   gdPump();
   wifiKeepAlive();
   static uint32_t lastOled = 0;
-  if (now - lastOled >= 1000) { lastOled = now; oledStatus(); }
+  if (now - lastOled >= 1000) { lastOled = now; oledTick(); }
 }
