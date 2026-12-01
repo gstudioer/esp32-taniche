@@ -296,8 +296,11 @@ let firstPoll=true,online=null,fails=0,lastOk=0,lastData=null;
 function ago(ts){const m=Math.round((Date.now()-ts)/60000),d=new Date(ts),h=d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
  const day=d.toDateString()==new Date().toDateString()?'':d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+' ';
  return day+h+(m<1?'':m<60?' ('+m+' min fa)':m<1440?' ('+Math.floor(m/60)+' h fa)':'')}
+function fresh(){const s=Math.max(0,Math.round((Date.now()-lastOk)/1000));return s<3?'aggiornato ora':s<60?'aggiornato '+s+' s fa':'aggiornato '+Math.floor(s/60)+' min fa'}
+function stLabel(){const st=document.getElementById('st');if(!st||online===null)return;
+ st.querySelector('b').textContent=online?'Online'+(lastOk?' · '+fresh():''):'Offline'+(lastOk?' · ultimo dato '+ago(lastOk):'')}
 function setOnline(v){online=v;const st=document.getElementById('st');st.className='st '+(v?'on':'off');
- st.querySelector('b').textContent=v?'Online':'Offline'+(lastOk?' · ultimo dato '+ago(lastOk):'');
+ stLabel();
  document.getElementById('c').classList.toggle('off',!v)}
 // cached = true: sono i dati memorizzati (scheda spenta o non raggiungibile)
 function show(d,cached){lastData=d;
@@ -310,8 +313,11 @@ d.tanks.forEach((t,i)=>{const p=t.percent,v=p<0?0:p;cur[i]=v;PR[i]=p;
  const pe=document.getElementById('p'+i);pe.textContent=rem?'tanica rimossa':p<0?'da tarare':p.toFixed(0)+' %';pe.classList.toggle('sm',p<0||rem);
  document.getElementById('s'+i).textContent=cached?'Dato memorizzato · '+(lastOk?ago(lastOk):''):'raw: '+t.raw+(t.tared?'':' · manca 0%')+(t.calibrated?'':' · manca 100%')+(rem?' · ultimo livello '+p.toFixed(0)+'%':'')+(t.stale?' · dato memorizzato':'')});
 firstPoll=false;applyAlerts();if(!cached&&dlg.open)loadLog()}
+let busy=false;
 async function upd(){
- if(!TOKEN)return;
+ if(!TOKEN||busy)return;
+ busy=true;try{await upd1()}finally{busy=false}}
+async function upd1(){
  let d=null;
  try{const r=await api('/api/status');if(r.ok)d=await r.json();else if(r.status==401)return}catch(e){}
  if(d){fails=0;lastOk=Date.now();store.set('gst_cache',{ts:lastOk,d});show(d,false);setOnline(true)}
@@ -490,6 +496,8 @@ async function start(){
  build();const c=store.get('gst_cache');if(c){lastOk=c.ts;show(c.d,true)}
  await loadConfig();build();if(c)show(c.d,true);
  await upd();
- if(!started){started=true;setInterval(upd,2000);setInterval(()=>{if(online===false){setOnline(false);if(lastData)show(lastData,true)}},30000)}}
+ if(!started){started=true;setInterval(upd,2000);setInterval(stLabel,1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});window.addEventListener('focus',upd);window.addEventListener('online',upd);
+  setInterval(()=>{if(online===false){setOnline(false);if(lastData)show(lastData,true)}},30000)}}
 if(TOKEN)start();else lockUI(true,'');
 </script></body></html>
