@@ -946,13 +946,26 @@ static void audioTask(void*) {
   }
 }
 #else   // AUDIO_BUZZER: buzzer passivo pilotato con il PWM (LEDC)
+// Buzzer passivo: nota con il PWM (LEDC). Buzzer attivo (BUZZER_ACTIVE): solo acceso/spento, le note si sentono tutte uguali.
 #if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
-static void audioInit() { ledcAttach(PIN_BUZZER, 2000, 8); ledcWriteTone(PIN_BUZZER, 0); }
-static void buzzSet(int freq) { ledcWriteTone(PIN_BUZZER, freq); }
+static void audioInit() {
+  pinMode(PIN_BUZZER, OUTPUT);
+  digitalWrite(PIN_BUZZER, LOW);
+  if (!BUZZER_ACTIVE) { ledcAttach(PIN_BUZZER, 2000, 8); ledcWriteTone(PIN_BUZZER, 0); }
+}
+static void buzzSet(int freq) {
+  if (BUZZER_ACTIVE) digitalWrite(PIN_BUZZER, freq ? HIGH : LOW); else ledcWriteTone(PIN_BUZZER, freq);
+}
 #else
 constexpr int BUZZER_CH = 0;
-static void audioInit() { ledcSetup(BUZZER_CH, 2000, 8); ledcAttachPin(PIN_BUZZER, BUZZER_CH); ledcWriteTone(BUZZER_CH, 0); }
-static void buzzSet(int freq) { ledcWriteTone(BUZZER_CH, freq); }
+static void audioInit() {
+  pinMode(PIN_BUZZER, OUTPUT);
+  digitalWrite(PIN_BUZZER, LOW);
+  if (!BUZZER_ACTIVE) { ledcSetup(BUZZER_CH, 2000, 8); ledcAttachPin(PIN_BUZZER, BUZZER_CH); ledcWriteTone(BUZZER_CH, 0); }
+}
+static void buzzSet(int freq) {
+  if (BUZZER_ACTIVE) digitalWrite(PIN_BUZZER, freq ? HIGH : LOW); else ledcWriteTone(BUZZER_CH, freq);
+}
 #endif
 
 static void audioTask(void*) {
@@ -971,6 +984,7 @@ static void audioTask(void*) {
 #endif
 
 static void sound(SoundId id) {
+  Serial.printf("Suono %d\n", (int)id);                    // monitor seriale: si vede che il comando e' partito
   if (audioQueue) xQueueSend(audioQueue, &id, 0);
 }
 
@@ -1090,6 +1104,10 @@ static void setupAccessPoint() {
 
 // ------------------------------------------------------------------- avvio
 void setup() {
+#if AUDIO_MODE == AUDIO_BUZZER
+  pinMode(PIN_BUZZER, OUTPUT);                      // subito a zero: il buzzer non resta "in aria" durante l'avvio
+  digitalWrite(PIN_BUZZER, LOW);
+#endif
   Serial.begin(115200);
   delay(300);
   Serial.println("\nG-Studio Tank Level");

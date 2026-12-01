@@ -60,6 +60,7 @@ constexpr bool ALARM_BEEP = true;
 constexpr uint32_t ALARM_REPEAT_MIN = 30;
 constexpr int ALARM_QUIET_FROM = 22;
 constexpr int ALARM_QUIET_TO = 7;
+constexpr bool BUZZER_ACTIVE = false;  // true se il buzzer e' ATTIVO (suona da solo appena alimentato): solo acceso/spento
 constexpr int PIN_BUZZER = 23;        // buzzer passivo: + su questo pin, - su GND
 // solo AUDIO_VOICE: amplificatore I2S (es. MAX98357A) con altoparlante da 4-8 ohm
 constexpr int PIN_I2S_BCLK = 18;
