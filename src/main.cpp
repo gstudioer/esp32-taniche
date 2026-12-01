@@ -8,7 +8,6 @@
 #include <HX711.h>
 #include <U8g2lib.h>
 #include <Wire.h>
-#include <WiFiMulti.h>
 #include <esp_timer.h>
 #include <LittleFS.h>
 #include <Preferences.h>
@@ -29,6 +28,8 @@ struct Tank {
   HX711 hx;
   double filtered = 0;            // lettura grezza filtrata
   bool hasValue = false;
+  long lastRaw = 0;                // ultima lettura non filtrata (monitor seriale)
+  uint32_t reads = 0;              // letture riuscite (monitor seriale: se resta fermo l'HX711 non risponde)
   long emptyRaw = 0, fullRaw = 0;  // lettura a tanica vuota e piena
   bool tared = false, calibrated = false;
   tl::Alarm alarm;
@@ -53,7 +54,6 @@ static Tank tanks[MAX_TANKS];
 static Config cfg;
 static tl::RefillLog refillLog;
 static WebServer server(80);
-static WiFiMulti wifiMulti;
 static U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, OLED_SCL, OLED_SDA);
 static Preferences prefs;
 static String webPin;                 // PIN di accesso (4-8 cifre)
@@ -239,6 +239,8 @@ static void readSensors() {
     Tank& t = tanks[i];
     if (!t.hx.is_ready()) continue;
     const long raw = t.hx.read();
+    t.lastRaw = raw;
+    t.reads++;
     t.filtered = t.hasValue ? t.filtered + EMA_ALPHA * (raw - t.filtered) : raw;
     t.hasValue = true;
   }
@@ -734,6 +736,8 @@ static const char SETUP_PAGE[] =
     "<p><input name=pass type=password placeholder='Password' style='width:100%;padding:10px'></p>"
     "<p><button style='padding:10px 18px'>Salva e riavvia</button></p></form></body></html>";
 
+static bool apActive = false;                       // rete di configurazione accesa
+
 // ---------------------------------------------------------------- display
 static uint64_t uptimeSec() { return (uint64_t)(esp_timer_get_time() / 1000000LL); }
 
@@ -772,7 +776,7 @@ static void oledStatus() {
   } else {
     snprintf(l2, sizeof l2, "Rete: nessuna");
     snprintf(l3, sizeof l3, "Segnale ---");
-    snprintf(l5, sizeof l5, "Ricerca WiFi...");
+    snprintf(l5, sizeof l5, apActive ? "Setup 192.168.4.1/wifi" : "Ricerca WiFi...");
   }
   oled.clearBuffer();
   oled.setFont(u8g2_font_6x10_tf);
@@ -822,6 +826,25 @@ static void oledCells() {
     oled.drawStr(x0 + 2, 58, buf);
   }
   oled.sendBuffer();
+}
+
+// Monitor seriale: ogni mezzo secondo una riga con lettura grezza e livello delle taniche attive,
+// per seguire le celle in tempo reale (pio device monitor).
+// "n" = letture arrivate nell'ultimo mezzo secondo (circa 5 con un HX711 che funziona, 0 se non risponde).
+static void serialCells() {
+  static uint32_t prevReads[MAX_TANKS] = {0};
+  String s;
+  for (int i = 0; i < MAX_TANKS; i++) {
+    if (!cfg.active[i]) continue;
+    const Tank& t = tanks[i];
+    const float p = tankPercent(i);
+    const uint32_t n = t.reads - prevReads[i];
+    prevReads[i] = t.reads;
+    s += "T" + String(i + 1) + " raw=" + (n ? String(t.lastRaw) : String("--"));
+    s += " n=" + String(n);
+    s += p >= 0 ? " " + String(p, 0) + "%  " : " --  ";
+  }
+  if (s.length()) Serial.println(s);
 }
 
 // Alterna le due schermate ogni 5 secondi; un messaggio dei pulsanti forza la schermata di stato.
@@ -1000,48 +1023,69 @@ static void inputTask(void*) {
 }
 
 // ------------------------------------------------------------------- WiFi
-// Prova le reti di secrets.h (e quella eventualmente salvata dalla pagina di configurazione)
-// e si collega a quella col segnale migliore.
+// Reti in ordine di prova: rete 1 e rete 2 di secrets.h, poi quella eventualmente salvata
+// dalla pagina di configurazione. Ognuna ha WIFI_TRY_MS per collegarsi, poi si passa alla successiva.
+constexpr uint32_t WIFI_TRY_MS = 6000;
+constexpr int WIFI_ROUNDS = 3;                      // giri completi prima della rete di configurazione
+static String wifiSsid[3], wifiPass[3];
+static int wifiCount = 0, wifiIdx = 0;
+
+static void wifiBegin(int i) {
+  wifiIdx = i;
+  Serial.printf("WiFi: provo %s\n", wifiSsid[i].c_str());
+  WiFi.disconnect();
+  WiFi.begin(wifiSsid[i].c_str(), wifiPass[i].c_str());
+}
+
 static bool connectWifi() {
   WiFi.mode(WIFI_STA);
   WiFi.setHostname(HOSTNAME);
-  WiFi.setAutoReconnect(true);
+  WiFi.setAutoReconnect(false);                     // il cambio di rete lo gestiamo noi
   const String saved = prefs.getString("ssid", "");
-  const String savedPass = prefs.getString("wpass", "");
-  int n = 0;
-  if (strlen(WIFI_SSID_1)) { wifiMulti.addAP(WIFI_SSID_1, WIFI_PASS_1); n++; }
-  if (strlen(WIFI_SSID_2)) { wifiMulti.addAP(WIFI_SSID_2, WIFI_PASS_2); n++; }
-  if (saved.length()) { wifiMulti.addAP(saved.c_str(), savedPass.c_str()); n++; }
-  Serial.printf("WiFi: %d reti note, cerco la migliore\n", n);
-  oledLines("G-Studio Tank Level", "Connessione WiFi...", WIFI_SSID_1, WIFI_SSID_2);
-  for (int tentativo = 0; tentativo < 2 && WiFi.status() != WL_CONNECTED; tentativo++) wifiMulti.run(15000);
-  if (WiFi.status() == WL_CONNECTED) Serial.println("WiFi collegato a " + WiFi.SSID());
-  return WiFi.status() == WL_CONNECTED;
+  if (strlen(WIFI_SSID_1)) { wifiSsid[wifiCount] = WIFI_SSID_1; wifiPass[wifiCount++] = WIFI_PASS_1; }
+  if (strlen(WIFI_SSID_2)) { wifiSsid[wifiCount] = WIFI_SSID_2; wifiPass[wifiCount++] = WIFI_PASS_2; }
+  if (saved.length()) { wifiSsid[wifiCount] = saved; wifiPass[wifiCount++] = prefs.getString("wpass", ""); }
+  Serial.printf("WiFi: %d reti note\n", wifiCount);
+  for (int giro = 0; giro < WIFI_ROUNDS; giro++) {
+    for (int i = 0; i < wifiCount; i++) {
+      oledLines("G-Studio Tank Level", "Connessione WiFi...", wifiSsid[i].c_str());
+      wifiBegin(i);
+      const uint32_t t0 = millis();
+      while (WiFi.status() != WL_CONNECTED && millis() - t0 < WIFI_TRY_MS) delay(100);
+      if (WiFi.status() == WL_CONNECTED) {
+        Serial.println("WiFi collegato a " + WiFi.SSID());
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
-// Se il WiFi cade, ogni 30 s riprova (anche sull'altra rete).
+// Se il WiFi cade, riprova la stessa rete per 6 s, poi passa alla successiva (senza bloccare).
+// Appena si collega spegne la rete di configurazione, se era accesa.
 static void wifiKeepAlive() {
-  static uint32_t lastOk = 0;
-  if (WiFi.status() == WL_CONNECTED) { lastOk = millis(); return; }
-  if (millis() - lastOk > 30000UL) { lastOk = millis(); wifiMulti.run(10000); }
+  static uint32_t tryStart = 0;
+  static bool trying = false;
+  if (WiFi.status() == WL_CONNECTED) {
+    if (trying) Serial.println("WiFi collegato a " + WiFi.SSID() + " - http://" + WiFi.localIP().toString());
+    trying = false;
+    if (apActive) { apActive = false; WiFi.softAPdisconnect(true); WiFi.mode(WIFI_STA); }
+    return;
+  }
+  if (wifiCount == 0) return;
+  if (!trying) { trying = true; tryStart = millis(); wifiBegin(wifiIdx); return; }
+  if (millis() - tryStart >= WIFI_TRY_MS) { tryStart = millis(); wifiBegin((wifiIdx + 1) % wifiCount); }
 }
 
 // Rete di configurazione: serve a inserire SSID e password senza ricompilare.
+// Non blocca: la scheda continua a leggere le celle e a riprovare le reti note in sottofondo.
 static void setupAccessPoint() {
-  Serial.println("WiFi non collegato: rete di configurazione " SETUP_AP_SSID);
-  WiFi.mode(WIFI_AP);
+  Serial.println("WiFi non collegato: rete di configurazione " SETUP_AP_SSID " (http://192.168.4.1/wifi)");
+  WiFi.mode(WIFI_AP_STA);
   WiFi.softAP(SETUP_AP_SSID, SETUP_AP_PASS);
-  oledLines("WiFi non trovato", "Collegati alla rete:", SETUP_AP_SSID, "poi apri", "192.168.4.1");
-  server.on("/", HTTP_GET, [] { server.send(200, "text/html", SETUP_PAGE); });
-  server.on("/save", HTTP_POST, [] {
-    prefs.putString("ssid", server.arg("ssid"));
-    prefs.putString("wpass", server.arg("pass"));
-    server.send(200, "text/html", "<meta charset=utf-8>Salvato. Riavvio in corso...");
-    delay(1500);
-    ESP.restart();
-  });
-  server.begin();
-  for (;;) { server.handleClient(); delay(2); }
+  apActive = true;
+  oledLines("WiFi non trovato", "Collegati alla rete:", SETUP_AP_SSID, "poi apri", "192.168.4.1/wifi");
+  delay(3000);
 }
 
 // ------------------------------------------------------------------- avvio
@@ -1065,7 +1109,12 @@ void setup() {
   loadConfig();
   loadTanks();
   loadLog();
-  for (int i = 0; i < MAX_TANKS; i++) tanks[i].hx.begin(PIN_DT[i], PIN_SCK[i]);
+  for (int i = 0; i < MAX_TANKS; i++) {
+    tanks[i].hx.begin(PIN_DT[i], PIN_SCK[i]);
+    // La libreria su ESP32 lascia DT senza pull-up: un ingresso senza HX711 resterebbe "in aria"
+    // e darebbe numeri a caso. Con il pull-up un HX711 mancante non risulta mai pronto.
+    pinMode(PIN_DT[i], INPUT_PULLUP);
+  }
 
   // Altoparlante e pulsanti: partono quando memoria e impostazioni sono pronte.
   audioInit();
@@ -1073,9 +1122,12 @@ void setup() {
   xTaskCreate(audioTask, "audio", 6144, nullptr, 1, nullptr);
   xTaskCreate(inputTask, "pulsanti", 6144, nullptr, 2, nullptr);
 
-  if (!connectWifi()) setupAccessPoint();         // non ritorna
-  Serial.print("Indirizzo: http://");
-  Serial.println(WiFi.localIP());
+  if (connectWifi()) {
+    Serial.print("Indirizzo: http://");
+    Serial.println(WiFi.localIP());
+  } else {
+    setupAccessPoint();                           // non blocca: si continua a lavorare
+  }
 
   configTzTime(TZ_INFO, "pool.ntp.org", "time.google.com");
   MDNS.begin(HOSTNAME);
@@ -1096,6 +1148,14 @@ void setup() {
   server.on("/api/logger/clear", HTTP_POST, handleLoggerClear);
   server.on("/api/telegram/test", HTTP_POST, handleTelegramTest);
   server.on("/api/gdrive/test", HTTP_POST, handleGdriveTest);
+  server.on("/wifi", HTTP_GET, [] { server.send(200, "text/html", SETUP_PAGE); });
+  server.on("/save", HTTP_POST, [] {
+    prefs.putString("ssid", server.arg("ssid"));
+    prefs.putString("wpass", server.arg("pass"));
+    server.send(200, "text/html", "<meta charset=utf-8>Salvato. Riavvio in corso...");
+    delay(1500);
+    ESP.restart();
+  });
   server.onNotFound([] {
     if (server.method() == HTTP_OPTIONS) { sendCors(); server.send(204); return; }   // richiesta preliminare (CORS)
     server.send(404, "text/plain", "Non trovato");
@@ -1116,4 +1176,6 @@ void loop() {
   wifiKeepAlive();
   static uint32_t lastOled = 0;
   if (now - lastOled >= 1000) { lastOled = now; oledTick(); }
+  static uint32_t lastSerial = 0;
+  if (now - lastSerial >= 500) { lastSerial = now; serialCells(); }
 }

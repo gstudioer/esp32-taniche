@@ -14,9 +14,10 @@
 #endif
 
 // Display OLED SSD1306 128x64 della scheda ideaspark (collegato in I2C, indirizzo 0x3C).
-// Se resta spento, scambia i due valori o controlla il messaggio "OLED" nel monitor seriale.
-constexpr int OLED_SDA = 5;
-constexpr int OLED_SCL = 4;
+// Verificato con scansione I2C: il display risponde su SDA=21 / SCL=22.
+// Se resta spento, controlla il messaggio "OLED" nel monitor seriale.
+constexpr int OLED_SDA = 21;
+constexpr int OLED_SCL = 22;
 
 // PIN di accesso alla pagina (4-8 cifre). Si cambia poi da Impostazioni:
 // il nuovo PIN resta salvato nella scheda e questo valore non serve piu'.
@@ -30,11 +31,11 @@ constexpr int OLED_SCL = 4;
 #define SETUP_AP_PASS      "tank1234"
 
 // ESP32 classica (ESP-WROOM-32): pin di ogni HX711. Tanica 1 e 2 stanno su D32/D33 e D25/D26
-// (file J2); le predisposte 3 e 4 su RX2/TX2 (16/17) e D21/D22. Si evitano la flash (6-11),
-// l'avvio (0, 2, 12, 15), la seriale (1, 3) e l'OLED della scheda ideaspark (4, 5).
+// (file J2); le predisposte 3 e 4 su RX2/TX2 (16/17) e D5/D4. Si evitano la flash (6-11),
+// l'avvio (0, 2, 12, 15), la seriale (1, 3) e l'OLED della scheda ideaspark (21, 22).
 constexpr int MAX_TANKS = 4;
-constexpr int PIN_DT[MAX_TANKS]  = {32, 25, 16, 21};
-constexpr int PIN_SCK[MAX_TANKS] = {33, 26, 17, 22};
+constexpr int PIN_DT[MAX_TANKS]  = {32, 25, 16, 5};
+constexpr int PIN_SCK[MAX_TANKS] = {33, 26, 17, 4};
 
 // Tre pulsanti verso GND (usano la resistenza interna): selezione tanica, imposta vuota (0%),
 // imposta piena (100%). Vuota e piena vanno TENUTI PREMUTI mezzo secondo per evitare errori.

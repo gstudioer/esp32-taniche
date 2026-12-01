@@ -17,9 +17,9 @@ HX711 alimentati a **3,3 V** dal pin 3V3 dell'ESP32 (mai a 5 V: l'uscita DT arri
 | 1 | GPIO32 | GPIO33 | attiva |
 | 2 | GPIO25 | GPIO26 | attiva |
 | 3 | GPIO16 | GPIO17 | predisposta |
-| 4 | GPIO21 | GPIO22 | predisposta |
+| 4 | GPIO5 | GPIO4 | predisposta |
 
-I pin si cambiano in `src/config.h`. Evita 6-11 (flash), 0/2/12/15 (avvio), 1/3 (seriale) e 4/5 (OLED della ideaspark). Altri pin in uso: pulsanti 27, 14, 13 e buzzer 23 (con l'amplificatore: 18, 19, 23). L'HX711 sta sulla piastra, tra le due piastre insieme alle 4 celle: verso la scatola vanno 4 fili (VCC, GND, DT, SCK).
+I pin si cambiano in `src/config.h`. Evita 6-11 (flash), 0/2/12/15 (avvio), 1/3 (seriale) e 21/22 (OLED della ideaspark). Altri pin in uso: pulsanti 27, 14, 13 e buzzer 23 (con l'amplificatore: 18, 19, 23). L'HX711 sta sulla piastra, tra le due piastre insieme alle 4 celle: verso la scatola vanno 4 fili (VCC, GND, DT, SCK).
 
 **Tanica sollevata:** se la togli dal piano per riempirla, la lettura scende sotto "vuota" di oltre il 3%: la pagina mostra "tanica rimossa", l'allarme si sospende e, quando la rimetti, il riempimento si registra dal livello che c'era prima di sollevarla. Finché è sollevata, i pulsanti "Imposta vuota" e "Imposta piena" sono disattivati (il firmware rifiuta anche la richiesta).
 
@@ -35,7 +35,8 @@ Accesso: schermata con **PIN** (iniziale `6459`, definito in `src/config.h`). Si
 Per programmare serve un cavo micro-USB **dati** (non di sola ricarica). Se la scheda non si carica, tieni premuto BOOT mentre parte il caricamento.
 
 ## WiFi
-La scheda conosce fino a **due reti** (in `src/secrets.h`, più una eventuale salvata dalla pagina di configurazione): si collega a quella col **segnale migliore** e, se il WiFi cade, ogni 30 secondi riprova anche sull'altra. Se non si collega a nessuna entro circa 30 secondi, crea la rete **GStudio-Tank-Setup** (password `tank1234`). Collegati, apri `http://192.168.4.1`, inserisci SSID e password e salva: si riavvia e si collega.
+La scheda conosce fino a **due reti** (in `src/secrets.h`, più una eventuale salvata dalla pagina di configurazione) e le prova **in ordine**: la rete 1 per 6 secondi, poi la rete 2 per 6 secondi, e così via. Se il WiFi cade, riprende lo stesso giro senza fermare le letture.
+Se dopo 3 giri (circa 36 secondi) non si è collegata, la scheda **continua a lavorare** (celle, display, seriale, pulsanti) e accende anche la rete **GStudio-Tank-Setup** (password `tank1234`), mentre in sottofondo riprova le reti note. Collegati a quella rete, apri `http://192.168.4.1/wifi`, inserisci SSID e password e salva: si riavvia e si collega. Appena trova una rete nota, la rete di configurazione si spegne da sola.
 
 ## Uso
 - **Tara e "pieno"**: a tanica vuota premi *Imposta vuota (0%)*, poi riempi e premi *Imposta piena (100%)*. Non servono pesi di taratura.
@@ -95,9 +96,12 @@ Sicurezza: la scheda manda i dati solo a indirizzi `https://script.google.com/ma
 ## Precisione attesa
 L'annuncio dà per ogni cella da 50 kg ripetibilità, isteresi e non linearità di 0,3% del fondo scala (fino a circa 150 g per cella). Su una tanica da circa 21 kg il livello può oscillare di qualche punto percentuale, soprattutto subito dopo aver appoggiato la tanica. Se dopo il collaudo compaiono "rabbocchi" finti nel grafico, alza `TOP_PCT` in `data/index.html` (per esempio a 5).
 
+## Letture in tempo reale (monitor seriale)
+Con la scheda collegata al PC via USB, `pio device monitor` mostra ogni mezzo secondo una riga per le taniche attive, per esempio `T1 raw=123456 45%  T2 raw=98765 80%`: lettura grezza (filtrata) dell'HX711 e livello. Non dipende dal WiFi ed è il modo più rapido per controllare le celle mentre carichi o scarichi il piano.
+
 ## Display OLED (scheda ideaspark)
 Il display da 0,96" (SSD1306, I2C) mostra ogni secondo: **nome della rete collegata**, **segnale** in dBm con 4 barre, **minuti e secondi di attività** dall'accensione (i minuti non si fermano a 59: "125 min 07 s") e l'indirizzo IP. Durante l'avvio scrive "Connessione WiFi..." e, se non trova nessuna rete, le istruzioni per la rete di configurazione.
-- Pin del display: `OLED_SDA = 5` e `OLED_SCL = 4` in `src/config.h` (**verificati** sulla scheda ideaspark: il display si accende e mostra rete, segnale, tempo di attività e IP). Se resta spento, guarda nel monitor seriale la riga "OLED trovato a 0x3C" oppure "OLED non trovato" e prova a scambiare i due pin.
+- Pin del display: `OLED_SDA = 21` e `OLED_SCL = 22` in `src/config.h` (**verificati** con una scansione I2C sulla scheda: il display risponde a 0x3C solo su questi pin). Se resta spento, guarda nel monitor seriale la riga "OLED trovato a 0x3C" oppure "OLED non trovato".
 - **Due schermate che si alternano ogni 5 secondi:** stato (rete, segnale, tempo di attività, IP) e **celle** (schermo diviso a metà, una tanica per lato: livello in %, lettura grezza dell'HX711 e litri stimati). Quando premi un pulsante resta la schermata di stato con il messaggio.
 - Barre: 4 con segnale ≥ -55 dBm, 3 fino a -67, 2 fino a -75, 1 fino a -85.
 - Libreria: `olikraus/U8g2` (si installa da sola con PlatformIO). Se il display fosse un SH1106 al posto dell'SSD1306, cambia la riga `U8G2_SSD1306_128X64_NONAME_F_HW_I2C` in `src/main.cpp` con `U8G2_SH1106_128X64_NONAME_F_HW_I2C`.
