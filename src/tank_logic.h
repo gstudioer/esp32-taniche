@@ -8,7 +8,7 @@
 #include <vector>
 
 // Suoni dei pulsanti: voce (amplificatore) o bip (buzzer passivo).
-enum SoundId : uint8_t { SND_T1, SND_T2, SND_T3, SND_T4, SND_VUOTA, SND_PIENA, SND_TICK, SND_OK, SND_ERR };
+enum SoundId : uint8_t { SND_T1, SND_T2, SND_T3, SND_T4, SND_VUOTA, SND_PIENA, SND_TICK, SND_OK, SND_ERR, SND_ALARM };
 
 namespace tl {
 
@@ -183,6 +183,13 @@ struct Button {
 
 // Sequenza di note per il buzzer passivo (freq 0 = pausa). La tanica N fa N bip,
 // "vuota" scende, "piena" sale, l'errore e' una nota bassa che cala.
+// Vero se 'hour' (0-23) cade nella fascia di silenzio da fromH a toH (puo' attraversare la mezzanotte).
+// fromH == toH vuol dire nessuna fascia di silenzio.
+inline bool inQuietHours(int hour, int fromH, int toH) {
+  if (fromH == toH) return false;
+  return fromH < toH ? (hour >= fromH && hour < toH) : (hour >= fromH || hour < toH);
+}
+
 constexpr int BUZZ_MAX_NOTES = 8;
 struct Note { uint16_t freq, ms; };
 inline int buzzNotes(SoundId id, Note* out) {
@@ -197,6 +204,7 @@ inline int buzzNotes(SoundId id, Note* out) {
     case SND_TICK: add(2600, 20); break;
     case SND_OK: add(1200, 80); add(1800, 110); break;
     case SND_ERR: add(700, 220); add(0, 40); add(500, 320); break;
+    case SND_ALARM: add(2600, 100); add(0, 100); add(2600, 100); add(0, 100); add(2600, 100); break;   // 3 bip brevi: livello basso
   }
   return n;
 }

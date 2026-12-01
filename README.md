@@ -119,6 +119,7 @@ Tre pulsanti e un buzzer permettono di calibrare senza aprire la pagina. Il suon
 **Segnali sonori**
 - **Selezione tanica:** la prima pressione fa tanti bip quanto è il numero della tanica scelta (1 bip = tanica 1, 2 bip = tanica 2); le pressioni successive (entro 5 secondi) passano alla prossima tanica **attiva**. Il display mostra la tanica scelta e il suo livello nella prima riga.
 - **Imposta vuota / Imposta piena:** vanno **tenuti premuti circa 1 secondo** (un tocco breve fa solo un "tic"). Assegnano lo 0% o il 100% **alla tanica scelta**, come i pulsanti della pagina. Due note in salita confermano, poi tre note che **scendono** (vuota) o **salgono** (piena).
+- **Livello basso (allarme):** 3 bip brevi quando una tanica scende sotto la soglia impostata nella pagina. Si ripetono ogni 30 minuti finché il livello resta sotto soglia e si fermano quando risale (o la tanica viene sollevata). Di notte (dalle 22 alle 7, ora locale) il buzzer resta zitto e suona alla fine del silenzio. Si cambia in `src/config.h`: `ALARM_BEEP` (acceso/spento), `ALARM_REPEAT_MIN` (0 = una volta sola), `ALARM_QUIET_FROM` e `ALARM_QUIET_TO` (valori uguali = mai silenzio). Senza ora da internet suona sempre. Sul display compare per 3 secondi "T1 livello basso".
 - **Errore** (tanica sollevata o nessuna lettura): due note basse che calano.
 - Le note e le durate sono in `tl::buzzNotes` in `src/tank_logic.h`.
 

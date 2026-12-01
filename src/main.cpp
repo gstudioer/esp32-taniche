@@ -453,12 +453,26 @@ static void loggerTick() {
   if ((!sampledOnce && now > 10000) || (sampledOnce && now - lastSampleMs >= SAMPLE_MS)) logSample();
 }
 
+static void sound(SoundId id);
+static void setNote(const char* t);
+
+// Bip di livello basso: subito all'allarme, poi ogni ALARM_REPEAT_MIN minuti; zitto nella fascia notturna.
+static bool alarmQuietNow() {
+  const time_t tt = time(nullptr);
+  if (tt < 1700000000) return false;                       // ora non ancora sincronizzata: suona
+  struct tm tmv;
+  localtime_r(&tt, &tmv);
+  return tl::inQuietHours(tmv.tm_hour, ALARM_QUIET_FROM, ALARM_QUIET_TO);
+}
+
 // Ogni 2 s: allarmi di livello minimo e riconoscimento dei riempimenti.
 static void slowTick() {
+  static bool beepPending[MAX_TANKS];
+  static uint32_t lastBeepMs[MAX_TANKS];
   const uint32_t now = millis();
   for (int i = 0; i < MAX_TANKS; i++) {
     Tank& t = tanks[i];
-    if (!cfg.active[i]) { t.alarm.active = false; t.refill.reset(); continue; }
+    if (!cfg.active[i]) { t.alarm.active = false; t.refill.reset(); beepPending[i] = false; continue; }
     const float p = tankPercent(i);
 
     // Tanica sollevata dal piano: niente allarme e niente riempimenti finche' non torna.
@@ -466,12 +480,19 @@ static void slowTick() {
     const int pe = t.presence.update(p, rem);
     if (pe == 1) { t.refill.reset(); logEvent("rem", i); }
     if (pe == 2) { logEvent("back", i); if (t.presence.stable >= 0) t.refill.seed(t.presence.stable, now); }
-    if (rem) { t.alarm.active = false; continue; }
+    if (rem) { t.alarm.active = false; beepPending[i] = false; continue; }
 
     if (t.alarm.update(cfg.aon[i], p, (float)cfg.amin[i])) {
       logEvent("alarm", i);
       queueTelegram("⚠ " + cfg.names[i] + ": livello " + String(p, 0) + "% (soglia " + String(cfg.amin[i]) + "%)");
+      beepPending[i] = ALARM_BEEP;
+      char nb[24];
+      snprintf(nb, sizeof nb, "T%d livello basso", i + 1);
+      setNote(nb);
     }
+    if (!t.alarm.active) beepPending[i] = false;
+    else if (ALARM_BEEP && ALARM_REPEAT_MIN > 0 && !beepPending[i] && now - lastBeepMs[i] >= ALARM_REPEAT_MIN * 60000UL) beepPending[i] = true;
+    if (beepPending[i] && !alarmQuietNow()) { sound(SND_ALARM); beepPending[i] = false; lastBeepMs[i] = now; }
 
     tl::RefillEvent ev;
     if (t.refill.update(p, now, ev)) {
@@ -896,6 +917,7 @@ static void audioTask(void*) {
       case SND_TICK: playTone(1800, 25); break;
       case SND_OK: playTone(1200, 80); playTone(1800, 110); break;      // due note in salita: fatto
       case SND_ERR: playTone(300, 250); break;                          // nota bassa: non fatto
+      case SND_ALARM: for (int k = 0; k < 3; k++) { playTone(2000, 100); playTone(0, 100); } break;   // 3 bip: livello basso
     }
     i2s_zero_dma_buffer(I2S_NUM_0);
   }
