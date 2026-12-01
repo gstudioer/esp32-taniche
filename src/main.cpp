@@ -983,6 +983,20 @@ static void audioTask(void*) {
 }
 #endif
 
+#if defined(BUZZER_TEST) && AUDIO_MODE == AUDIO_BUZZER
+// Prova del solo buzzer (pio run -e buzzertest -t upload): note in salita ogni 2 secondi, senza il resto del programma.
+static void buzzerTest() {
+  audioInit();
+  static const int note[] = {1000, 1500, 2000, 2500, 3000};
+  for (int giro = 0;; giro++) {
+    Serial.printf("Prova buzzer su GPIO%d, giro %d: 5 note in salita\n", PIN_BUZZER, giro);
+    for (int f : note) { buzzSet(f); delay(300); }
+    buzzSet(0);
+    delay(1700);
+  }
+}
+#endif
+
 static void sound(SoundId id) {
   Serial.printf("Suono %d\n", (int)id);                    // monitor seriale: si vede che il comando e' partito
   if (audioQueue) xQueueSend(audioQueue, &id, 0);
@@ -1111,6 +1125,9 @@ void setup() {
   Serial.begin(115200);
   delay(300);
   Serial.println("\nG-Studio Tank Level");
+#if defined(BUZZER_TEST) && AUDIO_MODE == AUDIO_BUZZER
+  buzzerTest();                                     // non ritorna
+#endif
 
   oled.begin();
   Wire.beginTransmission(0x3C);

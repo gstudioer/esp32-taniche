@@ -129,6 +129,7 @@ Tre pulsanti e un buzzer permettono di calibrare senza aprire la pagina. Il suon
 
 **Se il buzzer non suona o suona solo all'accensione**
 - Apri `pio device monitor`: a ogni pressione del pulsante di selezione deve comparire una riga `Suono N`. Se la riga c'è e non senti nulla, il problema è sul buzzer o sul filo; se non c'è, non arriva il comando (controlla il pulsante su D27 e GND).
+- **Prova del solo buzzer:** `pio run -e buzzertest -t upload` e poi `pio device monitor`. La scheda suona 5 note in salita ogni 2 secondi senza far partire il resto. Se le senti, buzzer e filo sono a posto; se no, controlla il pin e il collegamento. Dopo la prova ricarica il programma normale con `pio run -t upload`.
 - Un buzzer **attivo** (suona da solo con 3,3 V) fa un rumore durante l'avvio, finché il pin non è pilotato (il firmware lo mette a zero subito, ma l'avvio della scheda dura circa un secondo). Se hai un buzzer attivo metti `BUZZER_ACTIVE = true` in `src/config.h`: i bip diventano solo acceso/spento e i suoni "sale/scende" si sentono uguali.
 - Un buzzer **passivo** non suona se lo alimenti a corrente continua: serve il PWM, che il firmware genera da solo. Verifica che il `+` sia su D23 e il `−` su GND.
 
