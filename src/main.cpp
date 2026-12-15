@@ -29,6 +29,9 @@ struct Tank {
   double filtered = 0;            // lettura grezza filtrata
   bool hasValue = false;
   long lastRaw = 0;                // ultima lettura non filtrata (monitor seriale)
+  long ring[10] = {0};             // ultime 10 letture grezze (1 s): serve alla taratura
+  uint8_t ringN = 0, ringI = 0;
+  uint32_t lastReadMs = 0;         // quando e' arrivata l'ultima lettura valida
   uint32_t reads = 0;              // letture riuscite (monitor seriale: se resta fermo l'HX711 non risponde)
   long emptyRaw = 0, fullRaw = 0;  // lettura a tanica vuota e piena
   bool tared = false, calibrated = false;
@@ -233,16 +236,28 @@ static void telegramPump() {
 }
 
 // ---------------------------------------------------------------- misure
+// Se l'HX711 tace o la cella e' scollegata (lettura satura) per piu' di SENSOR_TIMEOUT_MS
+// il dato e' "non disponibile": niente percentuale, niente allarmi, niente riempimenti inventati.
+constexpr uint32_t SENSOR_TIMEOUT_MS = 3000;
+constexpr long HX_SATURATED = 8388607;
+
 static void readSensors() {
+  const uint32_t now = millis();
   for (int i = 0; i < MAX_TANKS; i++) {
     if (!cfg.active[i]) continue;
     Tank& t = tanks[i];
-    if (!t.hx.is_ready()) continue;
-    const long raw = t.hx.read();
-    t.lastRaw = raw;
-    t.reads++;
-    t.filtered = t.hasValue ? t.filtered + EMA_ALPHA * (raw - t.filtered) : raw;
-    t.hasValue = true;
+    if (t.hx.is_ready()) {
+      const long raw = t.hx.read();
+      t.lastRaw = raw;
+      if (raw < HX_SATURATED && raw > -HX_SATURATED - 1) {   // scarta le letture sature (cella scollegata)
+        t.reads++;
+        t.ring[t.ringI] = raw; t.ringI = (t.ringI + 1) % 10; if (t.ringN < 10) t.ringN++;
+        t.filtered = t.hasValue ? t.filtered + EMA_ALPHA * (raw - t.filtered) : raw;
+        t.hasValue = true;
+        t.lastReadMs = now;
+      }
+    }
+    if (t.hasValue && now - t.lastReadMs > SENSOR_TIMEOUT_MS) { t.hasValue = false; t.ringN = 0; t.ringI = 0; }   // al ritorno riparte da zero
   }
 }
 
@@ -561,7 +576,7 @@ static void handleStatus() {
     const Tank& t = tanks[i];
     float p = cfg.active[i] ? tankPercent(i) : -1.0f;
     const bool rem = cfg.active[i] && t.presence.removed;
-    if (rem) p = t.presence.stable;       // mostra l'ultimo livello noto
+    if (rem) p = 0;                       // tanica tolta dal piano: livello 0
     // appena riacceso: la misura non c'e' ancora, si mostra l'ultimo livello salvato
     const bool stale = cfg.active[i] && !t.hasValue && lastPct[i] >= 0;
     if (stale) p = lastPct[i];
@@ -598,13 +613,15 @@ static bool calibrate(int i, bool isTare, const char** err) {
   if (i < 0 || i >= MAX_TANKS || !cfg.active[i]) { *err = "tanica non valida"; return false; }
   Tank& t = tanks[i];
   if (!t.hasValue) { *err = "nessuna lettura"; return false; }
-  // Con la tanica sollevata la lettura e' quella della sola piastra: tara e "pieno" sarebbero sbagliati.
-  if (t.presence.removed || tl::tankRemoved(t.filtered, t.emptyRaw, t.fullRaw, t.tared, t.calibrated)) {
-    *err = "tanica rimossa";
-    return false;
-  }
-  if (isTare) { t.emptyRaw = (long)t.filtered; t.tared = true; }
-  else        { t.fullRaw = (long)t.filtered; t.calibrated = true; }
+  // Valore delle due celle (un solo HX711 le somma): media delle ultime 10 letture grezze, non il filtro lento.
+  if (t.ringN < 10) { *err = "attendi 1 secondo"; return false; }
+  double sum = 0;
+  for (int k = 0; k < 10; k++) sum += t.ring[k];
+  const double avg = sum / 10.0;
+  t.filtered = avg;                                // anche la percentuale parte subito da qui
+  if (isTare) { t.emptyRaw = (long)avg; t.tared = true; }
+  else        { t.fullRaw = (long)avg; t.calibrated = true; }
+  t.presence = tl::Presence();                     // dopo la taratura la tanica e' sul piano
   t.refill.reset();                               // tara e "pieno" non sono riempimenti
   saveTank(i);
   return true;
