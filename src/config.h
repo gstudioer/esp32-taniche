@@ -43,6 +43,13 @@ constexpr int PIN_BTN_SEL   = 27;
 constexpr int PIN_BTN_EMPTY = 14;
 constexpr int PIN_BTN_FULL  = 13;
 constexpr uint32_t BTN_HOLD_MS = 1200;
+// Blocco dei pulsanti: all'accensione e dopo BTN_LOCK_IDLE_MS senza usare nessun pulsante funziona solo SEL.
+// Premendo SEL BTN_UNLOCK_PRESSES volte di fila (al massimo BTN_UNLOCK_GAP_MS tra una pressione e l'altra)
+// si sbloccano "imposta vuota" (D14) e "imposta piena" (D13).
+constexpr int BTN_UNLOCK_PRESSES = 5;
+constexpr uint32_t BTN_UNLOCK_GAP_MS = 2000;
+constexpr uint32_t BTN_LOCK_IDLE_MS = 30UL * 60UL * 1000UL;
+constexpr uint32_t LEVEL_SHOW_MS = 10000;     // dopo SEL il display mostra il livello per questo tempo
 
 // Suono dei pulsanti: AUDIO_BUZZER = bip con un buzzer PASSIVO su PIN_BUZZER (la tanica N fa N bip,
 // "vuota" scende, "piena" sale); AUDIO_VOICE = frasi parlate con amplificatore I2S + altoparlante.

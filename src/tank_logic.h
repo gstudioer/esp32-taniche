@@ -181,6 +181,35 @@ struct Button {
   }
 };
 
+// Blocco dei pulsanti di calibrazione: all'inizio e dopo un periodo senza uso funziona solo SEL.
+// Premendo SEL "need" volte (ognuna entro gapMs dalla precedente) si sbloccano vuota e piena.
+// Dopo idleMs senza nessun pulsante tornano bloccati.
+struct ButtonLock {
+  bool unlocked = false;
+  int count = 0;                 // pressioni di SEL di fila mentre e' bloccato
+  uint32_t lastSel = 0, lastUse = 0;
+  // Pressione di SEL. Restituisce true se QUESTA pressione sblocca.
+  bool selPressed(uint32_t now, int need, uint32_t gapMs) {
+    if (unlocked) { lastUse = now; return false; }
+    if (count > 0 && (uint32_t)(now - lastSel) > gapMs) count = 0;
+    count++;
+    lastSel = now;
+    if (count >= need) { count = 0; unlocked = true; lastUse = now; return true; }
+    return false;
+  }
+  // Uso di un altro pulsante mentre e' sbloccato (rimanda il blocco).
+  void used(uint32_t now) { if (unlocked) lastUse = now; }
+  // Da chiamare spesso. Restituisce true nel momento in cui torna bloccato.
+  bool tick(uint32_t now, uint32_t idleMs) {
+    if (unlocked && (uint32_t)(now - lastUse) >= idleMs) { unlocked = false; count = 0; return true; }
+    return false;
+  }
+  // Pressioni gia' fatte verso lo sblocco (0 se sbloccato o se e' passato troppo tempo).
+  int progress(uint32_t now, uint32_t gapMs) const {
+    return (!unlocked && count > 0 && (uint32_t)(now - lastSel) <= gapMs) ? count : 0;
+  }
+};
+
 // Sequenza di note per il buzzer passivo (freq 0 = pausa). La tanica N fa N bip,
 // "vuota" scende, "piena" sale, l'errore e' una nota bassa che cala.
 // Vero se 'hour' (0-23) cade nella fascia di silenzio da fromH a toH (puo' attraversare la mezzanotte).
