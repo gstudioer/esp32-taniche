@@ -46,6 +46,7 @@ struct Config {
   bool aon[MAX_TANKS] = {true, true, true, true};
   int amin[MAX_TANKS] = {15, 15, 15, 15};
   float cap[MAX_TANKS] = {20, 20, 20, 20};
+  float tara[MAX_TANKS] = {0, 0, 0, 0};   // peso della tanica vuota in % del peso a tanica piena (0 = nessuna tara)
   bool notify = false;             // notifica del browser (solo lato pagina)
   bool tgon = false, tgrefill = true;
   String tgtoken, tgchat;
@@ -75,7 +76,7 @@ static uint32_t epochNow() {
 static float tankPercent(int i) {
   const Tank& t = tanks[i];
   if (!t.hasValue) return -1;
-  return tl::percentFromRaw(t.filtered, t.emptyRaw, t.fullRaw, t.tared, t.calibrated);
+  return tl::percentFromRaw(t.filtered, tl::effectiveEmpty(t.emptyRaw, t.fullRaw, cfg.tara[i]), t.fullRaw, t.tared, t.calibrated);
 }
 
 // ------------------------------------------------------- memoria permanente
@@ -117,7 +118,7 @@ static String floatList(const float* a) {
 static String configJson() {
   String s = "{\"active\":[" + boolList(cfg.active) + "],\"names\":[";
   for (int i = 0; i < MAX_TANKS; i++) s += String(i ? "," : "") + jstr(cfg.names[i]);
-  s += "],\"aon\":[" + boolList(cfg.aon) + "],\"amin\":[" + intList(cfg.amin) + "],\"cap\":[" + floatList(cfg.cap) + "]";
+  s += "],\"aon\":[" + boolList(cfg.aon) + "],\"amin\":[" + intList(cfg.amin) + "],\"cap\":[" + floatList(cfg.cap) + "],\"tara\":[" + floatList(cfg.tara) + "]";
   s += String(",\"notify\":") + (cfg.notify ? "true" : "false");
   s += String(",\"tgon\":") + (cfg.tgon ? "true" : "false");
   s += String(",\"tgrefill\":") + (cfg.tgrefill ? "true" : "false");
@@ -137,6 +138,7 @@ static void applyConfig(const char* j) {
   jl::getBoolArray(j, "aon", cfg.aon, MAX_TANKS);
   jl::getIntArray(j, "amin", cfg.amin, MAX_TANKS);
   jl::getFloatArray(j, "cap", cfg.cap, MAX_TANKS);
+  jl::getFloatArray(j, "tara", cfg.tara, MAX_TANKS);
   std::string names[MAX_TANKS];
   const int n = jl::getStrArray(j, "names", names, MAX_TANKS);
   for (int i = 0; i < n; i++) {
@@ -160,6 +162,7 @@ static void applyConfig(const char* j) {
   for (int i = 0; i < MAX_TANKS; i++) {
     cfg.amin[i] = constrain(cfg.amin[i], 1, 90);
     cfg.cap[i] = constrain(cfg.cap[i], 1.0f, 500.0f);
+    cfg.tara[i] = constrain(cfg.tara[i], 0.0f, 60.0f);
   }
   bool any = false;
   for (int i = 0; i < MAX_TANKS; i++) any = any || cfg.active[i];
@@ -493,7 +496,7 @@ static void slowTick() {
     const float p = tankPercent(i);
 
     // Tanica sollevata dal piano: niente allarme e niente riempimenti finche' non torna.
-    const bool rem = t.hasValue && tl::tankRemoved(t.filtered, t.emptyRaw, t.fullRaw, t.tared, t.calibrated);
+    const bool rem = t.hasValue && tl::tankRemoved(t.filtered, tl::effectiveEmpty(t.emptyRaw, t.fullRaw, cfg.tara[i]), t.fullRaw, t.tared, t.calibrated);
     const int pe = t.presence.update(p, rem);
     if (pe == 1) { t.refill.reset(); logEvent("rem", i); }
     if (pe == 2) { logEvent("back", i); if (t.presence.stable >= 0) t.refill.seed(t.presence.stable, now); }

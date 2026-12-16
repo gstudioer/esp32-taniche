@@ -92,7 +92,7 @@ dialog h4{margin:14px 0 6px;font-size:.95rem}
 </form></dialog>
 <dialog id="set"><form method="dialog">
 <h3>⚙ Impostazioni</h3>
-<p class="hint">Attiva fino a 4 taniche. Per ognuna puoi impostare l'allarme di livello minimo e la capacità. Le impostazioni sono salvate sull'ESP32.</p>
+<p class="hint">Attiva fino a 4 taniche. Per ognuna puoi impostare l'allarme di livello minimo, la capacità e la <b>tara</b>: il peso della tanica vuota in % del peso a tanica piena. Con la tara la percentuale mostrata è solo quella del contenuto; in questo caso "Imposta vuota" si fa a piano <b>senza tanica</b> e "Imposta piena" a tanica piena. Le impostazioni sono salvate sull'ESP32.</p>
 <div id="slots"></div>
 <p id="cnt"></p><p id="msg"></p>
 <label class="nt"><input type="checkbox" id="ntf"> Notifica anche dal browser (solo a pagina aperta)</label>
@@ -135,7 +135,7 @@ async function api(path,opt={}){const c=new AbortController(),to=setTimeout(()=>
 function lockUI(on,msg){const l=document.getElementById('lock');l.hidden=!on;
  if(on){TOKEN='';store.del('gst_tok');const p=document.getElementById('pin');p.value='';document.getElementById('lockmsg').textContent=msg||'';setTimeout(()=>p.focus(),50)}}
 // impostazioni: stanno sull'ESP32 (/api/config)
-let cfg={active:[true,true,false,false],names:[1,2,3,4].map(n=>'Tanica '+n),aon:[true,true,true,true],amin:[15,15,15,15],cap:[20,20,20,20],notify:false,tgon:false,tgrefill:true,tgchat:'',tgtoken_set:false,gdon:false,gdurl_set:false,gdkey_set:false};
+let cfg={active:[true,true,false,false],names:[1,2,3,4].map(n=>'Tanica '+n),aon:[true,true,true,true],amin:[15,15,15,15],cap:[20,20,20,20],tara:[0,0,0,0],notify:false,tgon:false,tgrefill:true,tgchat:'',tgtoken_set:false,gdon:false,gdurl_set:false,gdkey_set:false};
 let saveTimer=null,pendingToken='';const pendingGd={url:'',key:''};
 function saveCfg(){clearTimeout(saveTimer);saveTimer=setTimeout(flushCfg,400)}
 function flushCfg(){clearTimeout(saveTimer);const b={...cfg};delete b.tgtoken_set;delete b.gdurl_set;delete b.gdkey_set;
@@ -348,7 +348,7 @@ const el=id=>document.getElementById(id);
 function count(){el('cnt').textContent=activeIds().length+' di '+MAX+' taniche attive'}
 function renderSlots(){
  slots.innerHTML=cfg.active.map((a,i)=>`<div class="tk"><div class="slot"><input type="checkbox" data-k="act" data-i="${i}" ${a?'checked':''} aria-label="Attiva tanica ${i+1}"><input type="text" data-k="name" data-i="${i}" value="${esc(cfg.names[i])}" maxlength="20" aria-label="Nome tanica ${i+1}"><small>DT ${PINS[i][0]} · SCK ${PINS[i][1]}</small></div>
-<div class="opt"><label><input type="checkbox" data-k="aon" data-i="${i}" ${cfg.aon[i]?'checked':''}> Allarme sotto</label><input type="number" data-k="amin" data-i="${i}" min="1" max="90" value="${cfg.amin[i]}" aria-label="Soglia minima in percentuale">%<label>Capacità</label><input type="number" data-k="cap" data-i="${i}" min="1" max="500" value="${cfg.cap[i]}" aria-label="Capacità in litri">L</div></div>`).join('');
+<div class="opt"><label><input type="checkbox" data-k="aon" data-i="${i}" ${cfg.aon[i]?'checked':''}> Allarme sotto</label><input type="number" data-k="amin" data-i="${i}" min="1" max="90" value="${cfg.amin[i]}" aria-label="Soglia minima in percentuale">%<label>Capacità</label><input type="number" data-k="cap" data-i="${i}" min="1" max="500" value="${cfg.cap[i]}" aria-label="Capacità in litri">L</div><div class="opt"><label title="Peso della tanica vuota in percentuale del peso a tanica piena. Con la tara impostata la percentuale è solo quella del contenuto.">Tara (peso tanica)</label><input type="number" data-k="tara" data-i="${i}" min="0" max="60" step="0.1" value="${cfg.tara[i]||0}" aria-label="Tara: peso della tanica in percentuale">%</div></div>`).join('');
  count();msg.textContent='';
  el('ntf').checked=!!cfg.notify;el('tgon').checked=!!cfg.tgon;el('tgref').checked=!!cfg.tgrefill;
  el('tgchat').value=cfg.tgchat||'';el('tgtoken').value='';el('tgtoken').placeholder=cfg.tgtoken_set?'Token del bot (già impostato)':'Token del bot';
@@ -369,7 +369,8 @@ slots.addEventListener('input',e=>{
   cfg.names[i]=t.value.trim()||'Tanica '+(i+1);saveCfg();renderLog();
   const h=el('h'+i);if(h){h.textContent=cfg.names[i];h.closest('.card').querySelector('svg').setAttribute('aria-label',cfg.names[i])}}
  else if(k=='amin'){cfg.amin[i]=Math.min(90,Math.max(1,+t.value||15));saveCfg()}
- else if(k=='cap'){cfg.cap[i]=Math.min(500,Math.max(1,+t.value||20));saveCfg();renderLog()}});
+ else if(k=='cap'){cfg.cap[i]=Math.min(500,Math.max(1,+t.value||20));saveCfg();renderLog()}
+ else if(k=='tara'){cfg.tara[i]=Math.min(60,Math.max(0,+t.value||0));saveCfg()}});
 el('ntf').onchange=e=>{cfg.notify=e.target.checked;saveCfg();try{if(cfg.notify&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(_){}};
 el('tgon').onchange=e=>{cfg.tgon=e.target.checked;saveCfg()};
 el('tgref').onchange=e=>{cfg.tgrefill=e.target.checked;saveCfg()};

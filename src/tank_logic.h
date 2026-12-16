@@ -27,6 +27,15 @@ inline float percentFromRaw(double raw, long emptyRaw, long fullRaw, bool tared,
   return p;
 }
 
+// Punto "0% del contenuto" quando e' impostata la tara. emptyRaw e' la lettura a piano senza tanica
+// (o con la tanica vuota se la tara e' 0), fullRaw quella a tanica piena; taraPct e' il peso della tanica
+// vuota come percentuale dell'intervallo tra le due letture (0..90). Con tara 0 restituisce emptyRaw.
+inline long effectiveEmpty(long emptyRaw, long fullRaw, float taraPct) {
+  if (taraPct < 0) taraPct = 0;
+  if (taraPct > 90) taraPct = 90;
+  return emptyRaw + lroundf(taraPct / 100.0f * (float)(fullRaw - emptyRaw));
+}
+
 // Vero se la tanica e' stata sollevata dal piano: la lettura scende sotto "vuota"
 // di piu' di REMOVED_PCT punti (la piastra da sola pesa meno della tanica vuota).
 inline bool tankRemoved(double raw, long emptyRaw, long fullRaw, bool tared, bool calibrated) {
