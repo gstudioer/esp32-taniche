@@ -44,22 +44,21 @@ constexpr int PIN_BTN_EMPTY = 14;
 constexpr int PIN_BTN_FULL  = 13;
 constexpr uint32_t BTN_HOLD_MS = 1200;
 // Blocco dei pulsanti: all'accensione e dopo BTN_LOCK_IDLE_MS senza usare nessun pulsante funziona solo SEL.
-// Premendo SEL BTN_UNLOCK_PRESSES volte di fila (al massimo BTN_UNLOCK_GAP_MS tra una pressione e l'altra)
-// si sbloccano "imposta vuota" (D14) e "imposta piena" (D13).
-constexpr int BTN_UNLOCK_PRESSES = 5;
-constexpr uint32_t BTN_UNLOCK_GAP_MS = 2000;
+// Tenendo premuto SEL per BTN_LOCK_HOLD_MS si sbloccano "imposta vuota" (D14) e "imposta piena" (D13);
+// altri BTN_LOCK_HOLD_MS di pressione li bloccano di nuovo. Una pressione breve di SEL cambia tanica.
+constexpr uint32_t BTN_LOCK_HOLD_MS = 5000;
 constexpr uint32_t BTN_LOCK_IDLE_MS = 30UL * 60UL * 1000UL;
 constexpr uint32_t LEVEL_SHOW_MS = 10000;     // dopo SEL il display mostra il livello per questo tempo
 
-// Suono dei pulsanti: AUDIO_BUZZER = bip con un buzzer PASSIVO su PIN_BUZZER (la tanica N fa N bip,
-// "vuota" scende, "piena" sale); AUDIO_VOICE = frasi parlate con amplificatore I2S + altoparlante.
-// Con AUDIO_BUZZER le frasi (voci.h) non vengono compilate e il programma e' piu' leggero.
+// Segnalazione dei pulsanti: AUDIO_DISPLAY = solo sul display (cambio tanica: numero a tutto schermo per 2 s;
+// imposta vuota/piena: "0%" / "100%" lampeggiante per 3 s); AUDIO_VOICE = frasi parlate con amplificatore I2S + altoparlante.
+// Con AUDIO_DISPLAY le frasi (voci.h) non vengono compilate e il programma e' piu' leggero.
 #define AUDIO_VOICE 1
-#define AUDIO_BUZZER 2
+#define AUDIO_DISPLAY 2
 #ifndef AUDIO_MODE
-#define AUDIO_MODE AUDIO_BUZZER
+#define AUDIO_MODE AUDIO_DISPLAY
 #endif
-// Allarme di livello basso: 3 bip brevi quando una tanica scende sotto la soglia impostata nella pagina.
+// Allarme di livello basso (nessun suono nel modo AUDIO_DISPLAY): 3 bip brevi quando una tanica scende sotto la soglia impostata nella pagina.
 // Il bip ripete ogni ALARM_REPEAT_MIN minuti finche' il livello resta sotto soglia (0 = una volta sola).
 // Di notte (ALARM_QUIET_FROM-ALARM_QUIET_TO, ora locale) resta zitto e suona alla fine del silenzio;
 // metti i due valori uguali per non avere mai silenzio. Senza ora da internet suona sempre.
@@ -67,8 +66,6 @@ constexpr bool ALARM_BEEP = true;
 constexpr uint32_t ALARM_REPEAT_MIN = 30;
 constexpr int ALARM_QUIET_FROM = 22;
 constexpr int ALARM_QUIET_TO = 7;
-constexpr bool BUZZER_ACTIVE = false;  // true se il buzzer e' ATTIVO (suona da solo appena alimentato): solo acceso/spento
-constexpr int PIN_BUZZER = 23;        // buzzer passivo: + su questo pin, - su GND
 // solo AUDIO_VOICE: amplificatore I2S (es. MAX98357A) con altoparlante da 4-8 ohm
 constexpr int PIN_I2S_BCLK = 18;
 constexpr int PIN_I2S_LRC  = 19;

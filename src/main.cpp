@@ -780,6 +780,56 @@ static void setNote(const char* t) {
 static tl::ButtonLock btnLock;                   // blocco dei pulsanti di calibrazione
 static volatile uint32_t oledLevelUntil = 0;      // fino a quando il display mostra il livello (dopo SEL)
 
+// Segnalazione a tutto schermo dei pulsanti: numero della tanica (2 s) oppure "0%" / "100%" lampeggiante (3 s).
+constexpr uint32_t SPLASH_TANK_MS = 2000;
+constexpr uint32_t SPLASH_PCT_MS = 3000;
+constexpr uint32_t SPLASH_BLINK_MS = 250;          // mezzo periodo del lampeggio
+constexpr uint32_t SPLASH_FLASH_MS = 2000;         // sblocco: lampeggio veloce dell'azzurro
+constexpr uint32_t SPLASH_FLASH_HALF_MS = 70;      // mezzo periodo di quel lampeggio
+constexpr uint32_t SPLASH_MSG_MS = 3000;           // "SBLOCCATO" / "BLOCCATO"
+static char splashText[12] = "";
+static volatile uint32_t splashFlashUntil = 0;
+static volatile bool splashBlink = false;          // il testo grande lampeggia (0% / 100%)
+static volatile bool splashBand = false;           // la banda gialla lampeggia con "TANICA n" (cambio tanica)
+static volatile uint32_t splashUntil = 0;
+static volatile bool oledKick = false;             // chiede al ciclo principale di ridisegnare subito
+constexpr int OLED_BAND_H = 16;                    // display bicolore: banda gialla in alto (16 righe), azzurro sotto
+constexpr uint32_t SPLASH_BAND_MS = 200;           // lampeggio della banda gialla
+static void showSplash(const char* text, uint32_t ms, bool blink, bool band, uint32_t flashMs = 0) {
+  strncpy(splashText, text, sizeof splashText - 1);
+  splashText[sizeof splashText - 1] = 0;
+  splashBlink = blink;
+  splashBand = band;
+  const uint32_t now = millis();
+  splashFlashUntil = flashMs ? now + flashMs : 0;
+  splashUntil = now + ms;
+  oledKick = true;
+}
+// Il testo grande sta solo nella parte azzurra (sotto la banda gialla).
+static void oledSplash() {
+  oled.clearBuffer();
+  const uint32_t now = millis();
+  if (now < splashFlashUntil) {                    // sblocco: tutta la parte azzurra lampeggia veloce
+    if ((now / SPLASH_FLASH_HALF_MS) % 2 == 0) oled.drawBox(0, OLED_BAND_H, 128, 64 - OLED_BAND_H);
+    oled.sendBuffer();
+    return;
+  }
+  if (splashBand && (now / SPLASH_BAND_MS) % 2 == 0) {
+    char b[16];
+    snprintf(b, sizeof b, "TANICA %s", splashText);
+    oled.setFont(u8g2_font_helvB12_tf);
+    oled.drawStr((128 - oled.getStrWidth(b)) / 2, 13, b);
+  }
+  if (!splashBlink || (now / SPLASH_BLINK_MS) % 2 == 0) {
+    const int areaH = 64 - OLED_BAND_H;
+    oled.setFont(strlen(splashText) > 4 ? u8g2_font_helvB14_tf : u8g2_font_logisoso42_tf);   // parole: carattere piu' piccolo
+    if (oled.getStrWidth(splashText) > 126) oled.setFont(u8g2_font_logisoso34_tf);
+    const int h = oled.getAscent();
+    oled.drawStr((128 - oled.getStrWidth(splashText)) / 2, OLED_BAND_H + (areaH + h) / 2, splashText);
+  }
+  oled.sendBuffer();
+}
+
 // Schermata del livello: dopo SEL mostra per LEVEL_SHOW_MS la tanica scelta in percentuale, grande.
 static void oledLevel() {
   const int sel = selTank;
@@ -797,8 +847,7 @@ static void oledLevel() {
   const uint32_t now = millis();
   if (now < oledNoteUntil) snprintf(buf, sizeof buf, "%s", oledNote);
   else if (btnLock.unlocked) snprintf(buf, sizeof buf, "Pulsanti sbloccati");
-  else if (btnLock.progress(now, BTN_UNLOCK_GAP_MS)) snprintf(buf, sizeof buf, "Sblocco %d/%d", btnLock.progress(now, BTN_UNLOCK_GAP_MS), BTN_UNLOCK_PRESSES);
-  else snprintf(buf, sizeof buf, "Bloccato: %dx SEL", BTN_UNLOCK_PRESSES);
+  else snprintf(buf, sizeof buf, "Bloccato: SEL 5s");
   oled.drawStr(0, 62, buf);
   oled.sendBuffer();
 }
@@ -892,6 +941,7 @@ static void serialCells() {
 
 // Alterna le due schermate ogni 5 secondi; un messaggio dei pulsanti forza la schermata di stato.
 static void oledTick() {
+  if (millis() < splashUntil) { oledSplash(); return; }
   if (millis() < oledLevelUntil) { oledLevel(); return; }
   const bool cells = (millis() / 5000UL) % 2 == 1;
   if (cells && millis() >= oledNoteUntil) oledCells(); else oledStatus();
@@ -989,73 +1039,46 @@ static void audioTask(void*) {
     i2s_zero_dma_buffer(I2S_NUM_0);
   }
 }
-#else   // AUDIO_BUZZER: buzzer passivo pilotato con il PWM (LEDC)
-// Buzzer passivo: nota con il PWM (LEDC). Buzzer attivo (BUZZER_ACTIVE): solo acceso/spento, le note si sentono tutte uguali.
-#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
-static void audioInit() {
-  pinMode(PIN_BUZZER, OUTPUT);
-  digitalWrite(PIN_BUZZER, LOW);
-  if (!BUZZER_ACTIVE) { ledcAttach(PIN_BUZZER, 2000, 8); ledcWriteTone(PIN_BUZZER, 0); }
-}
-static void buzzSet(int freq) {
-  if (BUZZER_ACTIVE) digitalWrite(PIN_BUZZER, freq ? HIGH : LOW); else ledcWriteTone(PIN_BUZZER, freq);
-}
-#else
-constexpr int BUZZER_CH = 0;
-static void audioInit() {
-  pinMode(PIN_BUZZER, OUTPUT);
-  digitalWrite(PIN_BUZZER, LOW);
-  if (!BUZZER_ACTIVE) { ledcSetup(BUZZER_CH, 2000, 8); ledcAttachPin(PIN_BUZZER, BUZZER_CH); ledcWriteTone(BUZZER_CH, 0); }
-}
-static void buzzSet(int freq) {
-  if (BUZZER_ACTIVE) digitalWrite(PIN_BUZZER, freq ? HIGH : LOW); else ledcWriteTone(BUZZER_CH, freq);
-}
-#endif
-
-static void audioTask(void*) {
-  uint8_t id;
-  tl::Note notes[tl::BUZZ_MAX_NOTES];
-  for (;;) {
-    if (xQueueReceive(audioQueue, &id, portMAX_DELAY) != pdTRUE) continue;
-    const int n = tl::buzzNotes((SoundId)id, notes);
-    for (int k = 0; k < n; k++) {
-      buzzSet(notes[k].freq);                      // freq 0 = pausa
-      vTaskDelay(pdMS_TO_TICKS(notes[k].ms));
-    }
-    buzzSet(0);
-  }
-}
-#endif
-
-#if defined(BUZZER_TEST) && AUDIO_MODE == AUDIO_BUZZER
-// Prova del solo buzzer (pio run -e buzzertest -t upload): note in salita ogni 2 secondi, senza il resto del programma.
-static void buzzerTest() {
-  audioInit();
-  static const int note[] = {1000, 1500, 2000, 2500, 3000};
-  for (int giro = 0;; giro++) {
-    Serial.printf("Prova buzzer su GPIO%d, giro %d: 5 note in salita\n", PIN_BUZZER, giro);
-    for (int f : note) { buzzSet(f); delay(300); }
-    buzzSet(0);
-    delay(1700);
-  }
-}
+#else   // AUDIO_DISPLAY: nessun suono, la segnalazione dei pulsanti e' sul display (oledSplash)
+static void audioInit() {}
+static void audioTask(void*) { vTaskDelete(nullptr); }
 #endif
 
 static void sound(SoundId id) {
   Serial.printf("Suono %d\n", (int)id);                    // monitor seriale: si vede che il comando e' partito
+#if AUDIO_MODE == AUDIO_VOICE
   if (audioQueue) xQueueSend(audioQueue, &id, 0);
+#endif
 }
 
 // "Selezione tanica": ogni pressione breve passa alla tanica attiva successiva (alternando) e il display
-// mostra il suo livello per LEVEL_SHOW_MS. BTN_UNLOCK_PRESSES pressioni di fila sbloccano vuota e piena.
+// mostra il suo livello per LEVEL_SHOW_MS. Tenere premuto SEL BTN_LOCK_HOLD_MS sblocca / blocca vuota e piena.
 static void onSelect(uint32_t now) {
-  const bool sbloccato = btnLock.selPressed(now, BTN_UNLOCK_PRESSES, BTN_UNLOCK_GAP_MS);
+  btnLock.used(now);
   const int n = tl::selectStep(selTank, cfg.active, MAX_TANKS, true);
   if (n < 0) { sound(SND_ERR); return; }
   selTank = n;
-  oledLevelUntil = now + LEVEL_SHOW_MS;
-  if (sbloccato) { sound(SND_OK); setNote("Pulsanti sbloccati"); }
-  else sound((SoundId)(SND_T1 + n));              // N bip = tanica N
+  oledLevelUntil = now + SPLASH_TANK_MS + LEVEL_SHOW_MS;   // dopo il numero a tutto schermo resta il livello
+  char num[4];
+  snprintf(num, sizeof num, "%d", n + 1);
+  showSplash(num, SPLASH_TANK_MS, false, true);
+  sound((SoundId)(SND_T1 + n));
+}
+
+// Pressione lunga di SEL: sblocca (2 s di lampeggio veloce dell'azzurro, poi "SBLOCCATO" 3 s) o blocca ("BLOCCATO" 3 s).
+static void onLockToggle(uint32_t now) {
+  if (btnLock.unlocked) {
+    btnLock.unlocked = false;
+    btnLock.count = 0;
+    showSplash("BLOCCATO", SPLASH_MSG_MS, false, false, 0);
+  } else {
+    btnLock.unlocked = true;
+    btnLock.count = 0;
+    btnLock.lastUse = now;
+    showSplash("SBLOCCATO", SPLASH_FLASH_MS + SPLASH_MSG_MS, false, false, SPLASH_FLASH_MS);
+  }
+  oledLevelUntil = 0;
+  sound(btnLock.unlocked ? SND_OK : SND_ERR);
 }
 
 // "Imposta vuota" / "Imposta piena" tenuti premuti: assegnano 0% o 100% alla tanica scelta.
@@ -1065,6 +1088,7 @@ static void onCalibrate(bool isTare) {
   if (!calibrate(i, isTare, &err)) { sound(SND_ERR); setNote(err); return; }
   sound(SND_OK);
   sound(isTare ? SND_VUOTA : SND_PIENA);
+  showSplash(isTare ? "0%" : "100%", SPLASH_PCT_MS, true, false);
   char b[24];
   snprintf(b, sizeof b, "T%d %s", i + 1, isTare ? "vuota 0%" : "piena 100%");
   setNote(b);
@@ -1081,18 +1105,20 @@ static void inputTask(void*) {
       const int f = tl::nextActive(MAX_TANKS - 1, cfg.active, MAX_TANKS);
       if (f >= 0) selTank = f;
     }
-    if (bSel.update(digitalRead(PIN_BTN_SEL) == LOW, now, BTN_HOLD_MS) == tl::Button::PRESSED) onSelect(now);
+    const tl::Button::Ev es = bSel.update(digitalRead(PIN_BTN_SEL) == LOW, now, BTN_LOCK_HOLD_MS);
+    if (es == tl::Button::RELEASED_SHORT) onSelect(now);          // pressione breve: cambia tanica (al rilascio)
+    else if (es == tl::Button::HELD) onLockToggle(now);           // pressione lunga: sblocca / blocca
     if (btnLock.tick(now, BTN_LOCK_IDLE_MS)) setNote("Pulsanti bloccati");   // 30 minuti senza usarli
     // Vuota e piena: se sono bloccati le pressioni si ignorano (solo un avviso sul display)
     const tl::Button::Ev e1 = bEmpty.update(digitalRead(PIN_BTN_EMPTY) == LOW, now, BTN_HOLD_MS);
     if (e1 == tl::Button::PRESSED) {
       if (btnLock.unlocked) { btnLock.used(now); sound(SND_TICK); setNote("Tieni premuto: 0%"); }
-      else setNote("Bloccato: 5x SEL");
+      else setNote("Bloccato: SEL 5s");
     } else if (e1 == tl::Button::HELD && btnLock.unlocked) { btnLock.used(now); onCalibrate(true); }
     const tl::Button::Ev e2 = bFull.update(digitalRead(PIN_BTN_FULL) == LOW, now, BTN_HOLD_MS);
     if (e2 == tl::Button::PRESSED) {
       if (btnLock.unlocked) { btnLock.used(now); sound(SND_TICK); setNote("Tieni premuto: 100%"); }
-      else setNote("Bloccato: 5x SEL");
+      else setNote("Bloccato: SEL 5s");
     } else if (e2 == tl::Button::HELD && btnLock.unlocked) { btnLock.used(now); onCalibrate(false); }
     vTaskDelay(pdMS_TO_TICKS(10));
   }
@@ -1166,16 +1192,9 @@ static void setupAccessPoint() {
 
 // ------------------------------------------------------------------- avvio
 void setup() {
-#if AUDIO_MODE == AUDIO_BUZZER
-  pinMode(PIN_BUZZER, OUTPUT);                      // subito a zero: il buzzer non resta "in aria" durante l'avvio
-  digitalWrite(PIN_BUZZER, LOW);
-#endif
   Serial.begin(115200);
   delay(300);
   Serial.println("\nG-Studio Tank Level");
-#if defined(BUZZER_TEST) && AUDIO_MODE == AUDIO_BUZZER
-  buzzerTest();                                     // non ritorna
-#endif
 
   oled.begin();
   Wire.beginTransmission(0x3C);
@@ -1258,7 +1277,8 @@ void loop() {
   gdPump();
   wifiKeepAlive();
   static uint32_t lastOled = 0;
-  if (now - lastOled >= (millis() < oledLevelUntil ? 250UL : 1000UL)) { lastOled = now; oledTick(); }
+  const bool splashOn = millis() < splashUntil;
+  if (oledKick || now - lastOled >= (splashOn ? 100UL : millis() < oledLevelUntil ? 250UL : 1000UL)) { oledKick = false; lastOled = now; oledTick(); }
   static uint32_t lastSerial = 0;
   if (now - lastSerial >= 500) { lastSerial = now; serialCells(); }
 }
