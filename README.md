@@ -152,3 +152,12 @@ Le frasi dicono "Tanica uno", "Tanica due", "Vuota impostata", "Piena impostata"
 **Partizioni:** `platformio.ini` usa lo schema `huge_app.csv` (3 MB per il programma, senza aggiornamenti via WiFi). Dopo il primo caricamento con questo schema fai `pio run -t upload` e poi `pio run -t uploadfs`; la calibrazione salvata resta.
 
 **Non verificato:** il codice dei pulsanti e del suono non è stato compilato con PlatformIO né provato su una scheda vera. Il controllo di sintassi è fatto sul computer con entrambe le modalità e con le due versioni dell'API PWM (core Arduino 2 e 3), e le sequenze di bip e la logica dei pulsanti (selezione, antirimbalzo, pressione lunga) sono provate con test sul computer. Il volume del buzzer non si regola: dipende dal modello.
+
+## Pagina su GitHub Pages e invio solo alle variazioni
+
+- **Invio al foglio**: la scheda manda un livello solo quando cambia di almeno `LOG_DELTA_PCT` (1 punto %, in `config.h`). Ogni `HEARTBEAT_MIN` (30) minuti manda anche un "sono viva" che non aggiunge righe: aggiorna solo l'ultimo contatto.
+- **SEND UPDATE**: Impostazioni → *Copia su Google Drive* → pulsante **SEND UPDATE**: manda subito il livello di tutte le taniche.
+- **Pagina pubblica** (`docs/index.html`): legge i livelli dal foglio tramite lo script (`apps-script/Code.gs`), quindi li mostra anche con la scheda spenta ("Scheda offline" + ultimi livelli noti). Funziona con la **chiave di sola lettura** (`CHIAVE_LETTURA`), diversa dalla chiave di scrittura.
+  1. Nello script imposta `CHIAVE` e `CHIAVE_LETTURA`, poi *Distribuisci → Gestisci distribuzioni → modifica → Nuova versione*.
+  2. Su GitHub: *Settings → Pages → Deploy from a branch → main / docs*.
+  3. Apri `https://gstudioer.github.io/esp32-taniche/#u=INDIRIZZO_SCRIPT&k=CHIAVE_LETTURA` una volta: restano salvati nel browser.

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Livelli taniche</title>
+<meta name="theme-color" content="#0b1e2d">
+<style>
+:root{--bg:#f3f6f9;--card:#fff;--tx:#14212b;--mut:#6a7a88;--line:#dbe3ea;--water:#2f9be0;--water2:#6cc4f5;--ok:#1d9a5b;--warn:#e0a020;--bad:#d64545;--btn:#14212b;--btnTx:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1218;--card:#131d26;--tx:#e8eef3;--mut:#8aa0b2;--line:#233240;--btn:#e8eef3;--btnTx:#0b1218}}
+:root[data-theme=dark]{--bg:#0b1218;--card:#131d26;--tx:#e8eef3;--mut:#8aa0b2;--line:#233240;--btn:#e8eef3;--btnTx:#0b1218}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:12px}
+h1{font-size:20px;margin:0}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}
+.on .dot{background:var(--ok)}.off .dot{background:var(--bad)}
+.banner{background:var(--card);border:1px solid var(--bad);border-left-width:5px;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.banner[hidden]{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;gap:14px;align-items:center}
+.tank{width:56px;height:110px;border:2px solid var(--mut);border-radius:8px 8px 12px 12px;position:relative;overflow:hidden;flex:none;background:var(--bg)}
+.fill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(var(--water2),var(--water));transition:height .6s}
+.low .fill{background:linear-gradient(#f08a8a,var(--bad))}.mid .fill{background:linear-gradient(#f3d27a,var(--warn))}
+.name{font-weight:600}
+.pct{font-size:38px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.pct small{font-size:18px;font-weight:600;color:var(--mut)}
+.when{font-size:13px;color:var(--mut)}
+.empty{color:var(--mut);padding:24px 0;text-align:center}
+h2{font-size:15px;margin:22px 0 8px;color:var(--mut);font-weight:600}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:12px}
+li{padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px;display:flex;justify-content:space-between;gap:10px}
+li:last-child{border:0}li span:last-child{color:var(--mut);white-space:nowrap}
+.bar{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+button,input{font:inherit}
+button{background:var(--btn);color:var(--btnTx);border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+button.sec{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:14px;max-width:460px;width:calc(100% - 32px)}
+dialog::backdrop{background:#0008}
+dialog input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--tx);margin:4px 0 12px}
+label{font-size:13px;color:var(--mut)}
+.note{font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>G-Studio Tank Level</h1>
+    <span class="pill" id="st"><span class="dot"></span><span id="stt">…</span></span>
+  </header>
+  <div class="banner" id="ban" hidden></div>
+  <div class="grid" id="grid"><p class="empty">Carico i livelli…</p></div>
+  <h2>Ultimi eventi</h2>
+  <ul id="ev"><li><span>—</span></li></ul>
+  <div class="bar">
+    <button id="rf" type="button">Aggiorna</button>
+    <button id="cf" type="button" class="sec">Impostazioni</button>
+  </div>
+  <p class="note" id="foot"></p>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <h3 style="margin-top:0">Collegamento al foglio</h3>
+    <label for="u">Indirizzo dello script (finisce con /exec)</label>
+    <input id="u" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <label for="k">Chiave di sola lettura</label>
+    <input id="k" type="password" placeholder="CHIAVE_LETTURA dello script" autocomplete="off">
+    <p class="note">Restano solo in questo browser. Puoi anche aprire la pagina con <code>#u=indirizzo&amp;k=chiave</code> una volta sola.</p>
+    <div class="bar"><button id="sv" type="button">Salva</button><button class="sec" value="x">Chiudi</button></div>
+  </form>
+</dialog>
+
+<script>
+const REFRESH_MS = 60000;
+const LOW = 15, MID = 30;                       // sotto LOW rosso, sotto MID giallo
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+};
+
+// Configurazione da indirizzo: #u=...&k=... (poi viene tolto dalla barra)
+(function(){
+  if (!location.hash) return;
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get('u')) store.set('gst_u', p.get('u'));
+  if (p.get('k')) store.set('gst_k', p.get('k'));
+  history.replaceState(null, '', location.pathname + location.search);
+})();
+
+function ago(sec){
+  if (sec < 90) return 'meno di un minuto fa';
+  const m = Math.round(sec/60); if (m < 90) return m + ' min fa';
+  const h = Math.round(sec/3600*10)/10; if (h < 36) return String(h).replace('.',',') + ' ore fa';
+  return Math.round(sec/86400) + ' giorni fa';
+}
+const fmt = ep => new Date(ep*1000).toLocaleString('it-IT', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+
+function render(d, fromCache){
+  const now = fromCache ? Math.round(Date.now()/1000) : d.now;
+  const limit = (d.minutiOffline || 75) * 60;
+  const seen = d.contatto || 0;
+  const online = seen && now - seen <= limit;
+  $('st').className = 'pill ' + (online ? 'on' : 'off');
+  $('stt').textContent = online ? 'Scheda online' : 'Scheda offline';
+  const ban = $('ban');
+  if (!online && seen) {
+    ban.hidden = false;
+    ban.textContent = 'La scheda non si fa viva da ' + ago(now - seen).replace(' fa','') + '. Qui sotto vedi gli ultimi livelli ricevuti.';
+  } else ban.hidden = true;
+
+  const g = $('grid');
+  if (!d.taniche || !d.taniche.length) { g.innerHTML = '<p class="empty">Nessun livello nel foglio.</p>'; }
+  else g.innerHTML = d.taniche.map(t => {
+    const known = t.pct >= 0;
+    const p = known ? Math.max(0, Math.min(100, t.pct)) : 0;
+    const cls = !known ? '' : p < LOW ? 'low' : p < MID ? 'mid' : '';
+    const txt = known ? String(Math.round(p)) : '–';
+    return '<div class="card ' + cls + '"><div class="tank"><div class="fill" style="height:' + p + '%"></div></div>' +
+      '<div><div class="name">' + esc(t.nome) + '</div><div class="pct">' + txt + '<small>%</small></div>' +
+      '<div class="when">' + (known ? 'dato ' + esc(ago(now - t.ep)) + ' · ' + esc(fmt(t.ep)) : 'da tarare') + '</div></div></div>';
+  }).join('');
+
+  $('ev').innerHTML = (d.eventi && d.eventi.length)
+    ? d.eventi.map(e => '<li><span>' + esc(e.evento) + (e.tanica ? ' · ' + esc(e.tanica) : '') + (e.dettaglio ? ' (' + esc(e.dettaglio) + ')' : '') + '</span><span>' + esc(fmt(e.ep)) + '</span></li>').join('')
+    : '<li><span>Nessun evento</span></li>';
+  $('foot').textContent = fromCache ? 'Fogli non raggiungibili: mostro i dati salvati in questo browser.' : 'Aggiornato alle ' + new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}) + '. Si aggiorna da solo ogni minuto.';
+}
+
+let busy = false;
+async function load(){
+  if (busy) return; busy = true;
+  const u = store.get('gst_u'), k = store.get('gst_k');
+  try {
+    if (!u || !k) { $('dlg').showModal(); throw new Error('config'); }
+    const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(k), {cache:'no-store'});
+    const d = await r.json();
+    if (!d.ok || !d.taniche) throw new Error(d.error || 'chiave di lettura errata');
+    store.set('gst_last', JSON.stringify(d));
+    render(d, false);
+  } catch (e) {
+    let c = null; try { c = JSON.parse(store.get('gst_last')); } catch(x){}
+    if (c) render(c, true);
+    else { $('grid').innerHTML = '<p class="empty">Non riesco a leggere il foglio (' + esc(e.message) + ').</p>'; $('stt').textContent = '—'; }
+  } finally { busy = false; }
+}
+
+$('rf').onclick = load;
+$('cf').onclick = () => { $('u').value = store.get('gst_u'); $('k').value = store.get('gst_k'); $('dlg').showModal(); };
+$('sv').onclick = () => {
+  const u = $('u').value.trim();
+  if (u && !u.startsWith('https://script.google.com/macros/s/')) { alert('L\u2019indirizzo deve iniziare con https://script.google.com/macros/s/'); return; }
+  store.set('gst_u', u); store.set('gst_k', $('k').value.trim());
+  $('dlg').close(); load();
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+setInterval(load, REFRESH_MS);
+load();
+</script>
+</body>
+</html>

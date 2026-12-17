@@ -105,7 +105,8 @@ dialog h4{margin:14px 0 6px;font-size:.95rem}
 <h4>Copia su Google Drive <span class="mut">(più sicura della sola scheda)</span></h4>
 <label class="nt"><input type="checkbox" id="gdon"> Invia eventi, livelli e riempimenti a un foglio Google</label>
 <div class="fld"><input type="password" id="gdurl" placeholder="Indirizzo dello script (https://script.google.com/macros/s/…/exec)" autocomplete="off"><input type="password" id="gdkey" placeholder="Chiave segreta dello script" autocomplete="off"></div>
-<div class="btns"><button type="button" id="gdtest">Invia riga di prova</button></div>
+<p class="mut">Il livello va al foglio solo quando cambia di almeno 1 punto %.</p>
+<div class="btns"><button type="button" id="gdsend">SEND UPDATE</button><button type="button" id="gdtest">Invia riga di prova</button></div>
 <p id="gdmsg" class="mut"></p>
 <h4>Registro riempimenti <span id="logn" class="mut"></span></h4>
 <div id="log" class="log"></div>
@@ -384,6 +385,11 @@ el('gdtest').onclick=async()=>{
  el('gdmsg').textContent='Invio in corso…';await flushCfg();
  try{const r=await api('/api/gdrive/test',{method:'POST'});const j=await r.json();
   el('gdmsg').textContent=j.ok?'Riga di prova inviata: controlla il foglio (scheda Eventi).':'Non riuscito: '+(j.msg||'errore')}
+ catch(e){el('gdmsg').textContent='Errore di comunicazione con la scheda.'}};
+el('gdsend').onclick=async()=>{
+ el('gdmsg').textContent='Invio in corso…';await flushCfg();
+ try{const r=await api('/api/gdrive/send',{method:'POST'});const j=await r.json();
+  el('gdmsg').textContent=j.ok?j.msg+' Controlla il foglio (scheda Livelli).':'Non riuscito: '+(j.msg||'errore')}
  catch(e){el('gdmsg').textContent='Errore di comunicazione con la scheda.'}};
 el('tgtest').onclick=async()=>{
  el('tgmsg').textContent='Invio in corso…';await flushCfg();

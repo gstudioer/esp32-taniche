@@ -443,6 +443,62 @@ static void logEvent(const char* kind, long arg) {
   outboxAdd("E," + String(ep) + "," + kind + "," + String(arg));
 }
 
+// Invio al foglio Google: un livello parte solo se e' cambiato di almeno LOG_DELTA_PCT dall'ultimo inviato.
+static float lastSentPct[MAX_TANKS] = {-1000, -1000, -1000, -1000};
+static uint32_t lastHeartbeatMs = 0;
+static bool heartbeatOnce = false;
+
+static float levelForLog(int i) {
+  const Tank& t = tanks[i];
+  if (!cfg.active[i] || !t.hasValue) return -1;
+  float p = tankPercent(i);
+  if (t.presence.removed) p = t.presence.stable;       // tanica sollevata: vale l'ultimo livello noto
+  return p;
+}
+
+static void sendLevelRow(int i, float p, uint32_t ep) {
+  outboxAdd("L," + String(ep) + "," + String(i) + "," + String(p, 1));
+  lastSentPct[i] = p;
+}
+
+static void sendChangedLevels() {
+  const uint32_t ep = epochNow();
+  if (!ep || !gdReady()) return;
+  for (int i = 0; i < MAX_TANKS; i++) {
+    const float p = levelForLog(i);
+    if (p < 0) continue;
+    if (fabsf(p - lastSentPct[i]) >= LOG_DELTA_PCT) sendLevelRow(i, p, ep);
+  }
+  const uint32_t now = millis();
+  if (!heartbeatOnce || now - lastHeartbeatMs >= HEARTBEAT_MIN * 60000UL) {
+    heartbeatOnce = true;
+    lastHeartbeatMs = now;
+    outboxAdd("H," + String(ep));
+  }
+}
+
+// Pulsante SEND UPDATE: manda subito il livello di tutte le taniche, anche se non e' cambiato.
+static bool sendUpdateNow(String& msg) {
+  if (!gdReady()) { msg = "Attiva il salvataggio e inserisci indirizzo e chiave dello script."; return false; }
+  const uint32_t ep = epochNow();
+  if (!ep) { msg = "Ora non ancora sincronizzata, riprova tra poco."; return false; }
+  int n = 0;
+  for (int i = 0; i < MAX_TANKS; i++) {
+    const float p = levelForLog(i);
+    if (p < 0) continue;
+    sendLevelRow(i, p, ep);
+    n++;
+  }
+  outboxAdd("H," + String(ep));
+  lastHeartbeatMs = millis();
+  heartbeatOnce = true;
+  gdNextTryMs = 0;
+  gdPump();
+  if (gdState == "ok") { msg = String("Inviati ") + n + " livelli."; return true; }
+  msg = gdState.startsWith("errore") ? gdState.substring(8) : String("in coda, parte appena possibile");
+  return false;
+}
+
 static void logSample() {
   const uint32_t ep = epochNow();
   if (!ep) return;
@@ -454,7 +510,6 @@ static void logSample() {
     if (t.presence.removed) p = t.presence.stable;     // tanica sollevata: vale l'ultimo livello noto
     if (p < 0) continue;
     lines += String(ep) + "," + String(i) + "," + String(p, 1) + "\n";
-    outboxAdd("L," + String(ep) + "," + String(i) + "," + String(p, 1));
     lastPct[i] = p;
     prefs.putFloat((String("lp") + i).c_str(), p);
   }
@@ -471,6 +526,7 @@ static void loggerTick() {
   if (bootEventPending) { bootEventPending = false; logEvent("boot", (long)bootLastAlive); }
   if (!aliveOnce || now - lastAliveMs >= ALIVE_MS) { aliveOnce = true; lastAliveMs = now; prefs.putUInt("alive", ep); }
   if ((!sampledOnce && now > 10000) || (sampledOnce && now - lastSampleMs >= SAMPLE_MS)) logSample();
+  if (now > 10000) sendChangedLevels();
 }
 
 static void sound(SoundId id);
@@ -739,6 +795,13 @@ static void handleGdriveTest() {
   String err;
   const bool ok = gdPost("[[\"T\"," + String(epochNow()) + "]]", err);
   sendJson(200, String("{\"ok\":") + (ok ? "true" : "false") + ",\"msg\":" + jstr(ok ? String("") : err) + "}");
+}
+
+static void handleGdriveSend() {
+  if (!auth()) return;
+  String msg;
+  const bool ok = sendUpdateNow(msg);
+  sendJson(200, String("{\"ok\":") + (ok ? "true" : "false") + ",\"msg\":" + jstr(msg) + "}");
 }
 
 static void handleTelegramTest() {
@@ -1253,6 +1316,7 @@ void setup() {
   server.on("/api/logger/clear", HTTP_POST, handleLoggerClear);
   server.on("/api/telegram/test", HTTP_POST, handleTelegramTest);
   server.on("/api/gdrive/test", HTTP_POST, handleGdriveTest);
+  server.on("/api/gdrive/send", HTTP_POST, handleGdriveSend);
   server.on("/wifi", HTTP_GET, [] { server.send(200, "text/html", SETUP_PAGE); });
   server.on("/save", HTTP_POST, [] {
     prefs.putString("ssid", server.arg("ssid"));

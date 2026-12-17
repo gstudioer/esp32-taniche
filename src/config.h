@@ -73,3 +73,9 @@ constexpr int PIN_I2S_DIN  = 23;
 constexpr int AUDIO_VOLUME = 35;      // 0-100 (solo voce): parti basso, e' molto forte con un altoparlante piccolo
 
 constexpr float EMA_ALPHA = 0.2f;   // filtro sulla lettura: piu' basso = piu' stabile, piu' lento
+
+// ---- Invio al foglio Google (Apps Script) ----
+// Il livello va al foglio solo quando cambia di almeno LOG_DELTA_PCT punti rispetto all'ultimo inviato.
+constexpr float LOG_DELTA_PCT = 1.0f;
+// Ogni tanto la scheda manda un "sono viva" (non aggiunge righe ai livelli): serve alla pagina e all'avviso offline.
+constexpr uint32_t HEARTBEAT_MIN = 30;
