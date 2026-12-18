@@ -1,0 +1,13 @@
+--- config.h	2026-12-18 15:45:03.026069893 +0000
++++ config.new.h	2026-12-18 15:46:07.603373790 +0000
+@@ -84,3 +84,10 @@
+ constexpr int AUDIO_VOLUME = 35;      // 0-100 (solo voce): parti basso, e' molto forte con un altoparlante piccolo
+ 
+ constexpr float EMA_ALPHA = 0.2f;   // filtro sulla lettura: piu' basso = piu' stabile, piu' lento
++
++// ---- Aggiornamento in tempo reale della pagina (Server-Sent Events) ----
++// 1 = la pagina apre una connessione e la scheda manda i livelli appena cambiano; 0 = solo richieste ogni 5 secondi.
++#define LIVE_STREAM 1
++constexpr int STREAM_MAX_CLIENTS = 2;               // pagine che possono seguire in diretta (le altre usano le richieste normali)
++constexpr uint32_t STREAM_CHECK_MS = 500;           // ogni quanto la scheda controlla se i livelli sono cambiati
++constexpr uint32_t STREAM_KEEPALIVE_MS = 10000;     // se non cambia nulla, un messaggio ogni 10 s (segno di vita)

@@ -1,0 +1,28 @@
+--- index.html	2026-12-18 15:45:03.024795861 +0000
++++ index.new.html	2026-12-18 15:47:48.360742625 +0000
+@@ -503,6 +503,15 @@
+  el('baseurl').onchange=e=>{let v=e.target.value.trim().replace(/\/$/,'');if(!/^https?:\/\//.test(v))v='http://'+v;try{localStorage.setItem('gst_base',v)}catch(_){}location.reload()}}
+ 
+ // ---- avvio: subito l'ultimo dato memorizzato, poi la scheda ----
++// ---- tempo reale: una sola connessione alla scheda (Server-Sent Events); se non regge si torna alle richieste ogni 5 secondi ----
++let es=null,lastSse=0,sseFails=0;
++const sseAlive=()=>!!es&&Date.now()-lastSse<25000;
++function closeStream(){if(es){es.close();es=null}lastSse=0}
++function openStream(){
++ if(es||typeof EventSource==='undefined'||!TOKEN||TOKEN==='gs'||sseFails>=3||document.hidden)return;
++ try{es=new EventSource(BASE+'/api/stream?t='+encodeURIComponent(TOKEN))}catch(e){es=null;return}
++ es.onmessage=ev=>{try{const d=JSON.parse(ev.data);lastSse=Date.now();sseFails=0;fails=0;lastOk=lastSse;store.set('gst_cache',{ts:lastOk,d});show(d,false);setOnline(true)}catch(e){}};
++ es.onerror=()=>{closeStream();sseFails++;if(sseFails<3)setTimeout(openStream,4000)}}
+ let started=false;
+ async function start(){
+  lockUI(false);
+@@ -510,7 +519,8 @@
+  build();const c=store.get('gst_cache');if(c){lastOk=c.ts;show(c.d,true)}
+  await loadConfig();build();if(c)show(c.d,true);
+  await upd();
+- if(!started){started=true;setInterval(stLabel,1000);(function tick(){setTimeout(async()=>{if(!document.hidden)await upd();tick()},fails?Math.min(30000,5000*2**fails):5000)})();document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
++ openStream();
++ if(!started){started=true;setInterval(stLabel,1000);(function tick(){setTimeout(async()=>{if(!document.hidden&&(!sseAlive()||dlg.open))await upd();tick()},fails?Math.min(30000,5000*2**fails):5000)})();document.addEventListener('visibilitychange',()=>{if(document.hidden)closeStream();else{sseFails=
+   setInterval(()=>{if(online===false){setOnline(false);if(lastData)show(lastData,true)}},30000)}}
+ // I valori si chiedono alla scheda all'apertura e poi solo con il pulsante UPDATE (nessun aggiornamento automatico).
+ document.getElementById('upbtn').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='...';

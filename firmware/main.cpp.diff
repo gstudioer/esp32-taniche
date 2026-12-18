@@ -1,0 +1,111 @@
+--- main.cpp	2026-12-18 15:45:03.023298399 +0000
++++ main.new.cpp	2026-12-18 15:47:33.969660072 +0000
+@@ -693,8 +693,7 @@
+   f.close();
+ }
+ 
+-static void handleStatus() {
+-  if (!auth()) return;
++static String statusJson(bool withMem) {
+   String s = "{\"t\":" + String(epochNow()) + ",\"rssi\":" + String(WiFi.RSSI()) + ",\"gd\":" + jstr(gdState) + ",\"tanks\":[";
+   for (int i = 0; i < MAX_TANKS; i++) {
+     const Tank& t = tanks[i];
+@@ -713,10 +712,76 @@
+     s += String(",\"alarm\":") + ((cfg.aon[i] && t.alarm.active) ? "true" : "false") + "}";
+   }
+   s += "]";
+-  if (server.hasArg("mem")) s += ",\"mem\":" + memJson();   // la memoria solo con Impostazioni aperte
++  if (withMem) s += ",\"mem\":" + memJson();   // la memoria solo con Impostazioni aperte
+   s += "}";
+-  sendJson(200, s);
++  return s;
++}
++
++static void handleStatus() {
++  if (!auth()) return;
++  sendJson(200, statusJson(server.hasArg("mem")));
++}
++
++// ---- aggiornamento in tempo reale (Server-Sent Events) ----
++// La pagina apre UNA connessione a /api/stream e la scheda manda lo stato solo quando cambia (e comunque ogni
++// STREAM_KEEPALIVE_MS). Cosi' non servono richieste continue. Se non funziona la pagina torna da sola alle richieste
++// ogni 5 secondi. LIVE_STREAM 0 in config.h = spento. EventSource non puo' mandare intestazioni: il PIN-chiave va nell'indirizzo (?t=).
++#if LIVE_STREAM
++static WiFiClient streamClients[STREAM_MAX_CLIENTS];
++static String streamLast;
++static uint32_t streamLastSendMs = 0;
++
++static bool streamTokenOk() {
++  const String t = server.arg("t");
++  if (t.length() == 0 || t.length() != sessionToken.length()) return false;
++  uint8_t diff = 0;
++  for (size_t k = 0; k < (size_t)t.length(); k++) diff |= (uint8_t)(t[k] ^ sessionToken[k]);
++  return diff == 0;
++}
++
++static void streamSend(WiFiClient& c, const String& json) {
++  const String msg = "data: " + json + "\n\n";
++  c.write((const uint8_t*)msg.c_str(), msg.length());
++}
++
++static void handleStream() {
++  if (!streamTokenOk()) { sendCors(); server.send(401, "application/json", "{\"error\":\"pin\"}"); return; }
++  int slot = -1;
++  for (int k = 0; k < STREAM_MAX_CLIENTS; k++) {
++    if (!streamClients[k] || !streamClients[k].connected()) { streamClients[k].stop(); slot = k; break; }
++  }
++  if (slot < 0) { sendCors(); server.send(503, "text/plain", "troppe pagine aperte"); return; }   // la pagina ripiega sulle richieste normali
++  WiFiClient c = server.client();
++  c.setTimeout(1);                                     // un telefono che non risponde non deve fermare la scheda
++  c.print("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\n"
++          "Access-Control-Allow-Origin: *\r\nX-Accel-Buffering: no\r\n\r\nretry: 3000\n\n");
++  streamClients[slot] = c;
++  streamLast = statusJson(false);
++  streamLastSendMs = millis();
++  streamSend(streamClients[slot], streamLast);          // subito lo stato attuale
++}
++
++// Dal ciclo principale: manda lo stato quando cambia, o come segno di vita.
++static void streamTick() {
++  bool any = false;
++  for (int k = 0; k < STREAM_MAX_CLIENTS; k++) {
++    if (streamClients[k] && !streamClients[k].connected()) streamClients[k].stop();
++    if (streamClients[k]) any = true;
++  }
++  if (!any) { streamLast = ""; return; }
++  const uint32_t now = millis();
++  const String cur = statusJson(false);
++  // "t" (ora) e "rssi" cambiano di continuo: si confronta il resto
++  const int a = cur.indexOf("\"gd\""), b = streamLast.indexOf("\"gd\"");
++  const bool changed = a < 0 || b < 0 || cur.substring(a) != streamLast.substring(b);
++  if (!changed && now - streamLastSendMs < STREAM_KEEPALIVE_MS) return;
++  streamLast = cur;
++  streamLastSendMs = now;
++  for (int k = 0; k < STREAM_MAX_CLIENTS; k++) if (streamClients[k]) streamSend(streamClients[k], cur);
+ }
++#endif
++
++
+ 
+ static void handleConfigGet() {
+   if (!auth()) return;
+@@ -1515,6 +1580,9 @@
+ 
+   server.on("/", HTTP_GET, handleRoot);
+   server.on("/api/status", HTTP_GET, handleStatus);
++#if LIVE_STREAM
++  server.on("/api/stream", HTTP_GET, handleStream);
++#endif
+   server.on("/api/config", HTTP_GET, handleConfigGet);
+   server.on("/api/config", HTTP_POST, handleConfigPost);
+   server.on("/api/tare", HTTP_POST, [] { handleAction(true); });
+@@ -1556,6 +1624,9 @@
+   server.handleClient();
+   ArduinoOTA.handle();
+   const uint32_t now = millis();
++#if LIVE_STREAM
++  { static uint32_t lastStream = 0; if (now - lastStream >= STREAM_CHECK_MS) { lastStream = now; streamTick(); } }
++#endif
+   if (now - lastSlow >= 2000) { lastSlow = now; slowTick(); loggerTick(); }
+   telegramPump();
+ #if !GD_TASK
