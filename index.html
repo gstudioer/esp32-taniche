@@ -96,6 +96,7 @@ dialog h4{margin:14px 0 6px;font-size:.95rem}
 <div id="slots"></div>
 <p id="cnt"></p><p id="msg"></p>
 <label class="nt"><input type="checkbox" id="ntf"> Notifica anche dal browser (solo a pagina aperta)</label>
+<h4>Aggiornamento della pagina</h4><div class="fld" style="align-items:center;color:#cbd5e1;font-size:.9rem">Leggi il foglio Google ogni <input type="number" id="pollsec" min="3" max="3600" step="1" style="flex:none;width:80px;min-width:0" aria-label="Secondi tra una lettura e l'altra"> secondi</div><p id="pollmsg" class="mut">Vale per questo browser. Minimo 3 secondi. Se il foglio non risponde la pagina riprova sempre più di rado.</p>
 <h4>Avvisi su Telegram <span class="mut">(anche a pagina chiusa)</span></h4>
 <label class="nt"><input type="checkbox" id="tgon"> Invia su Telegram gli allarmi di livello minimo</label>
 <label class="nt"><input type="checkbox" id="tgref"> Avvisa anche quando una tanica viene riempita</label>
@@ -551,6 +552,12 @@ el('pwbtn').onclick=()=>{el('pwmsg').textContent=ONLY};
 el('logout').onclick=()=>{if(!confirm('Scollegare questa pagina dal foglio? Dovrai inserire di nuovo indirizzo e chiave.'))return;
  store.del('gst_cache');store.del('gst_cfgc');store.del('gst_gs');LINK=null;dlg.close();lockUI(true,'')};
 el('lurl').value=LINK?LINK.u:'';
+// ogni quanti secondi la pagina rilegge il foglio (salvato in questo browser)
+let POLL=Math.min(3600,Math.max(3,Math.round(+store.get('gst_poll')||5))),pollT=null;
+function schedule(){clearTimeout(pollT);pollT=setTimeout(async()=>{if(!document.hidden)await upd();schedule()},fails?Math.min(300000,POLL*1000*2**fails):POLL*1000)}
+el('pollsec').value=POLL;
+el('pollsec').onchange=e=>{POLL=Math.min(3600,Math.max(3,Math.round(+e.target.value||5)));e.target.value=POLL;store.set('gst_poll',POLL);
+ el('pollmsg').textContent='Salvato: la pagina legge il foglio ogni '+POLL+' secondi.';schedule()};
 
 // ---- avvio: subito l'ultimo dato memorizzato, poi il foglio Google ----
 let started=false;
@@ -560,7 +567,7 @@ async function start(){
  build();const c=store.get('gst_cache');if(c){lastOk=c.ts;show(c.d,true)}
  await loadConfig();build();if(c)show(c.d,true);
  await upd();
- if(!started){started=true;setInterval(stLabel,1000);(function tick(){setTimeout(async()=>{if(!document.hidden)await upd();tick()},fails?Math.min(300000,30000*2**fails):30000)})();document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
+ if(!started){started=true;setInterval(stLabel,1000);schedule();document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
   setInterval(()=>{if(online===false){setOnline(false);if(lastData)show(lastData,true)}},30000)}}
 // I valori si chiedono alla scheda all'apertura e poi solo con il pulsante UPDATE (nessun aggiornamento automatico).
 document.getElementById('upbtn').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='...';
