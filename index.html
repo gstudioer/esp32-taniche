@@ -73,15 +73,11 @@ dialog h4{margin:14px 0 6px;font-size:.95rem}
 .sim{margin-top:10px;font-size:.82rem;color:#94a3b8}
 .fld{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .fld input{flex:1;min-width:140px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px;font-size:.9rem}
-.lin{width:100%;box-sizing:border-box;font-size:1rem;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:10px;margin:6px 0}
 </style></head><body>
-<header><div class="ttl"><h1>G-Studio Tank Level</h1><div id="st" class="st"><i></i><b>Connessione…</b></div></div><button class="gear" id="upbtn" style="width:auto;padding:0 10px;font-size:13px;font-weight:700" title="Rileggi i livelli dal foglio Google">UPDATE</button><button class="gear" id="hbtn" aria-label="Storico" title="Storico livelli">📈</button><button class="gear" id="gear" aria-label="Impostazioni" title="Impostazioni">⚙</button><img class="logo" alt="G Studio" src="data:image/webp;base64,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"></header>
+<header><div class="ttl"><h1>G-Studio Tank Level</h1><div id="st" class="st"><i></i><b>Connessione…</b></div></div><button class="gear" id="upbtn" style="width:auto;padding:0 10px;font-size:13px;font-weight:700" title="Rileggi i valori dal foglio Google">UPDATE</button><button class="gear" id="hbtn" aria-label="Storico" title="Storico livelli">📈</button><button class="gear" id="gear" aria-label="Impostazioni" title="Impostazioni">⚙</button><img class="logo" alt="G Studio" src="data:image/webp;base64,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"></header>
 <div id="alerts" class="alerts" hidden></div>
 <div class="row" id="c"></div>
-<div id="lock" hidden><form id="lockf"><h2>G-Studio Tank Level</h2><p class="hint">Collega la pagina al foglio Google: indirizzo dello script (finisce con /exec) e chiave di lettura.</p>
-<input id="lurl" class="lin" type="text" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" aria-label="Indirizzo dello script">
-<input id="lkey" class="lin" type="password" placeholder="Chiave di lettura" autocomplete="off" aria-label="Chiave di lettura">
-<button>Entra</button><p id="lockmsg"></p></form></div>
+<div id="lock" hidden><form id="lockf"><h2>G-Studio Tank Level</h2><p class="hint">Collega la pagina al foglio Google: indirizzo dello script (finisce con /exec) e chiave di lettura.</p><input id="lurl" type="text" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" aria-label="Indirizzo dello script" style="width:100%;box-sizing:border-box;font-size:.95rem;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:10px;margin:10px 0 0"><input id="pin" type="password" autocomplete="off" aria-label="Chiave di lettura" placeholder="Chiave di lettura" style="letter-spacing:normal;font-size:1rem"><button>Entra</button><p id="lockmsg"></p></form></div>
 <dialog id="hist"><form method="dialog">
 <h3>📈 Storico livelli</h3>
 <div class="btns"><button type="button" data-r="1">24 ore</button><button type="button" data-r="7">7 giorni</button><button type="button" data-r="0">Tutto</button></div>
@@ -90,45 +86,68 @@ dialog h4{margin:14px 0 6px;font-size:.95rem}
 <div class="fld"><select id="evd" aria-label="Periodo degli eventi"><option value="1">Ultimo giorno</option><option value="3">Ultimi 3 giorni</option><option value="7" selected>Ultimi 7 giorni</option><option value="30">Ultimi 30 giorni</option><option value="0">Tutti</option></select><select id="evt" aria-label="Tipo di evento"><option value="all">Tutti gli eventi</option><option value="fill">Solo riempimenti</option><option value="other">Allarmi e accensioni</option></select></div>
 <p id="evs" class="mut"></p>
 <div id="ev" class="log"></div>
-<div class="btns"><button type="button" id="lvcsv">Esporta livelli</button><button type="button" id="evcsv">Esporta eventi</button></div>
-<p class="mut">Dati dal foglio Google: la scheda scrive una riga solo quando la percentuale di una tanica cambia, quindi tra due punti il livello è rimasto fermo. I riempimenti (●, oltre il 10%) e i rabbocchi (○) li riconosce la scheda. "Tutto" mostra al massimo gli ultimi 90 giorni.</p>
+<div class="btns"><button type="button" id="lvcsv">Esporta livelli</button><button type="button" id="evcsv">Esporta eventi</button><button type="button" id="lvclr">Cancella storico</button></div>
+<p class="mut">Dati dal foglio Google: la scheda scrive un punto solo quando la percentuale di una tanica cambia ("Tutto" = ultimi 90 giorni). Quando il livello sale è stata aggiunta acqua: oltre il 10% è un <b>riempimento</b> (●), tra il 3% e il 10% un <b>rabbocco</b> (○).</p>
 <button value="close">Chiudi</button>
 </form></dialog>
 <dialog id="set"><form method="dialog">
-<h3>⚙ Impostazioni</h3>
-<p class="hint">Questa pagina legge i livelli dal foglio Google e funziona anche quando la scheda è spenta (mostra l'ultimo dato). Nomi, taratura, soglie e capacità si cambiano dalla pagina della scheda (in casa: http://192.168.1.175) o con i pulsanti della scheda.</p>
-<div id="info"></div>
-<label class="nt"><input type="checkbox" id="ntf"> Notifica dal browser quando una tanica scende sotto la soglia (solo a pagina aperta)</label>
-<h4>Collegamento al foglio</h4>
-<p class="mut" id="linkinfo"></p>
-<div class="btns"><button type="button" id="logout">Scollega questa pagina</button></div>
+<h3>⚙ Impostazioni</h3><p class="alerts" style="background:#1e3a5f;border-color:#38bdf8;color:#e0f2fe">Pagina su internet: qui le impostazioni si vedono soltanto. Per cambiarle, tarare o cambiare il PIN apri la pagina della scheda dalla rete di casa: <a href="http://192.168.1.175" target="_blank" rel="noopener" style="color:#7dd3fc">http://192.168.1.175</a></p>
+<p class="hint">Attiva fino a 4 taniche. Per ognuna puoi impostare l'allarme di livello minimo, la capacità e la <b>tara</b>: il peso della tanica vuota in % del peso a tanica piena. Con la tara la percentuale mostrata è solo quella del contenuto; in questo caso "Imposta vuota" si fa a piano <b>senza tanica</b> e "Imposta piena" a tanica piena. Le impostazioni sono salvate sull'ESP32.</p>
+<div id="slots"></div>
+<p id="cnt"></p><p id="msg"></p>
+<label class="nt"><input type="checkbox" id="ntf"> Notifica anche dal browser (solo a pagina aperta)</label>
+<h4>Avvisi su Telegram <span class="mut">(anche a pagina chiusa)</span></h4>
+<label class="nt"><input type="checkbox" id="tgon"> Invia su Telegram gli allarmi di livello minimo</label>
+<label class="nt"><input type="checkbox" id="tgref"> Avvisa anche quando una tanica viene riempita</label>
+<div class="fld"><input type="password" id="tgtoken" placeholder="Token del bot" autocomplete="off"><input type="text" id="tgchat" placeholder="Chat ID" autocomplete="off"></div>
+<div class="btns"><button type="button" id="tgtest">Invia messaggio di prova</button></div>
+<p id="tgmsg" class="mut"></p>
+<h4>Copia su Google Drive <span class="mut">(più sicura della sola scheda)</span></h4>
+<p class="mut">La scheda scrive la percentuale di una tanica solo quando cambia; SEND UPDATE invia subito tutte le taniche (foglio «Livelli»), oltre a eventi e riempimenti.</p>
+<div class="btns"><button type="button" id="gdsend">SEND UPDATE</button></div>
+<div class="fld" id="gdfields"><input type="password" id="gdurl" placeholder="Indirizzo dello script (https://script.google.com/macros/s/…/exec)" autocomplete="off"><input type="password" id="gdkey" placeholder="Chiave segreta dello script" autocomplete="off"></div>
+<div class="btns"><button type="button" id="gdtest">Invia riga di prova</button></div>
+<p id="gdmsg" class="mut"></p>
+<h4>Memoria ESP32 <span class="mut">(usata / totale)</span></h4>
+<div id="mem" class="mut">Lettura in corso…</div>
+<p class="mut">Con la copia su Google Drive attiva, l'uso della memoria viene scritto nel foglio «Memoria» ogni 24 ore.</p>
+<h4>Registro riempimenti <span id="logn" class="mut"></span></h4>
+<div id="log" class="log"></div>
+<div class="btns"><button type="button" id="csv">Esporta CSV</button><button type="button" id="clr">Cancella registro</button></div>
+<div id="basebox" hidden><h4>Indirizzo della scheda</h4><div class="fld"><input type="text" id="baseurl" placeholder="http://taniche.local" autocomplete="off"></div><p class="mut">Serve quando apri questa pagina come file sul computer: se taniche.local non risponde, scrivi l'indirizzo IP della scheda.</p></div>
+<h4>PIN di accesso</h4>
+<div class="fld"><input type="password" inputmode="numeric" id="pwOld" placeholder="PIN attuale" autocomplete="off"><input type="password" inputmode="numeric" id="pwNew" placeholder="Nuovo PIN (4-8 cifre)" autocomplete="off"><input type="password" inputmode="numeric" id="pwRep" placeholder="Ripeti il nuovo PIN" autocomplete="off"></div>
+<div class="btns"><button type="button" id="pwbtn">Cambia PIN</button><button type="button" id="logout">Esci</button></div>
+<p id="pwmsg" class="mut"></p>
 <button value="close">Chiudi</button>
 </form></dialog>
 <script>
 const MAX=4;
+let PINS=[[32,33],[25,26],[16,17],[21,22]];   // [DT, SCK] di ogni HX711 (li manda l'ESP32)
 const NS='http://www.w3.org/2000/svg';
 const cur=[0,0,0,0],PR=[-1,-1,-1,-1];   // cur = livello mostrato, PR = livello reale (-1 se non tarata)
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const el=id=>document.getElementById(id);
+// ---- collegamento alla scheda: PIN, online/offline, memoria dell'ultimo dato ----
+// Aperta dalla scheda la pagina usa indirizzi relativi; aperta come file sul computer usa l'indirizzo salvato.
+const BASE=location.protocol==='file:'?(localStorage.getItem('gst_base')||'http://taniche.local'):'';
+let TOKEN='';try{TOKEN=localStorage.getItem('gst_tok')||''}catch(e){}
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-// ---- collegamento al foglio Google: script Apps Script + chiave di SOLA LETTURA (restano in questo browser) ----
-let LINK=store.get('gst_gs');
-(function(){if(!location.hash)return;const p=new URLSearchParams(location.hash.slice(1));
- if(p.get('u')&&p.get('k')){LINK={u:p.get('u'),k:p.get('k')};store.set('gst_gs',LINK)}
- history.replaceState(null,'',location.pathname+location.search)})();   // toglie la chiave dalla barra
-async function gs(extra,ms){const c=new AbortController(),to=setTimeout(()=>c.abort(),ms||20000);
- try{const u=LINK.u,r=await fetch(u+(u.includes('?')?'&':'?')+'k='+encodeURIComponent(LINK.k)+(extra||''),{cache:'no-store',signal:c.signal});
-  if(!r.ok)throw new Error('risposta '+r.status);const j=await r.json();
-  if(!j.ok)throw new Error(j.error||'errore dello script');if(!('now' in j))throw new Error('chiave');return j}
+async function api(path,opt={}){const c=new AbortController(),to=setTimeout(()=>c.abort(),opt.ms||4000);
+ try{const r=await fetch(BASE+path,{...opt,headers:{...(opt.headers||{}),'X-Token':TOKEN},signal:c.signal});
+  if(r.status==401)lockUI(true,'Sessione scaduta: inserisci di nuovo il PIN.');return r}
  finally{clearTimeout(to)}}
-function lockUI(on,msg){el('lock').hidden=!on;
- if(on){el('lurl').value=LINK?LINK.u:'';el('lkey').value='';el('lockmsg').textContent=msg||'';setTimeout(()=>(LINK?el('lkey'):el('lurl')).focus(),50)}}
-// impostazioni: le manda la scheda insieme ai dati e le restituisce lo script
-let cfg={active:[true,true,false,false],names:[1,2,3,4].map(n=>'Tanica '+n),aon:[true,true,true,true],amin:[15,15,15,15],cap:[20,20,20,20],notify:false};
-function applyConf(c){let rebuild=false;if(!c)return false;
- ['names','active','aon','amin','cap'].forEach(k=>{if(!Array.isArray(c[k]))return;for(let i=0;i<MAX;i++)if(c[k][i]!==undefined&&c[k][i]!==null&&c[k][i]!==cfg[k][i]){cfg[k][i]=c[k][i];if(k=='names'||k=='active')rebuild=true}});
- if(!cfg.active.some(Boolean))cfg.active[0]=true;
- store.set('gst_cfgc',cfg);return rebuild}
+function lockUI(on,msg){const l=document.getElementById('lock');l.hidden=!on;
+ if(on){TOKEN='';store.del('gst_tok');const p=document.getElementById('pin');p.value='';document.getElementById('lockmsg').textContent=msg||'';setTimeout(()=>p.focus(),50)}}
+// impostazioni: stanno sull'ESP32 (/api/config)
+let cfg={active:[true,true,false,false],names:[1,2,3,4].map(n=>'Tanica '+n),aon:[true,true,true,true],amin:[15,15,15,15],cap:[20,20,20,20],tara:[0,0,0,0],notify:false,tgon:false,tgrefill:true,tgchat:'',tgtoken_set:false,gdon:false,gdurl_set:false,gdkey_set:false};
+let saveTimer=null,pendingToken='';const pendingGd={url:'',key:''};
+function saveCfg(){clearTimeout(saveTimer);saveTimer=setTimeout(flushCfg,400)}
+function flushCfg(){clearTimeout(saveTimer);const b={...cfg};delete b.tgtoken_set;delete b.gdurl_set;delete b.gdkey_set;
+ if(pendingGd.url){b.gdurl=pendingGd.url;pendingGd.url='';cfg.gdurl_set=true}
+ if(pendingGd.key){b.gdkey=pendingGd.key;pendingGd.key='';cfg.gdkey_set=true}
+ if(pendingToken){b.tgtoken=pendingToken;pendingToken='';cfg.tgtoken_set=true}
+ return api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).catch(()=>{})}
+async function loadConfig(){try{const r=await api('/api/config');if(!r.ok)throw 0;const c=await r.json();if(c.pins){PINS=c.pins;delete c.pins}Object.assign(cfg,c);store.set('gst_cfgc',{...cfg,pins:PINS})}catch(e){}}
 const activeIds=()=>cfg.active.map((a,i)=>a?i:-1).filter(i=>i>=0);
 
 // ---- tanica in scala reale (cm): altezza 47, faccia larga 33 (sinistra), fianco 22 (destra) ----
@@ -220,16 +239,17 @@ function tank(i){
 </svg>`}
 
 function build(){
- const ids=activeIds(),row=el('c');
+ const ids=activeIds(),row=document.getElementById('c');
  row.className='row n'+ids.length;
  row.innerHTML=ids.map(i=>`
 <div class="card" data-i="${i}"><span class="lowb">⚠ Livello basso</span><h2 id="h${i}">${esc(cfg.names[i])}</h2><div class="pct" id="p${i}">--</div>${tank(i)}
+<button class="cal" onclick="act('tare',${i},'Tanica VUOTA? Imposto lo 0%.')">Imposta vuota (0%)</button>
+<button class="cal" onclick="act('full',${i},'Tanica PIENA? Imposto il 100%.')">Imposta piena (100%)</button>
 <small id="s${i}"></small><div class="tip"></div></div>`).join('');
  ids.forEach(i=>{const card=document.querySelector('.card[data-i="'+i+'"]'),q=c=>card.querySelector(c);
   const s=S[i]=S[i]||{d:0,target:0,amp:3,hover:false};
   s.el={g:q('.water'),wt:q('.wt'),wa:q('.wa'),wc:q('.wc'),wa2:q('.wa2'),wc2:q('.wc2')};s.pa=s.pc=null;
-  wire(i)});
- if(lastData)show(lastData)}
+  wire(i)})}
 
 // ---- animazione dell'acqua: livello con transizione morbida + onde sulle due facce ----
 const S={},RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -276,117 +296,181 @@ function wire(i){
  });
  svg.addEventListener('pointerleave',off);
 }
-// ---- stato: Online se la scheda si e' fatta sentire dal foglio da poco (ogni 10 minuti anche senza variazioni) ----
-let firstPoll=true,fails=0,lastOk=0,lastData=null,CONT=0,MINOFF=25,NETERR=false;
+let firstPoll=true,online=null,fails=0,lastOk=0,lastData=null;
 function ago(ts){const m=Math.round((Date.now()-ts)/60000),d=new Date(ts),h=d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
  const day=d.toDateString()==new Date().toDateString()?'':d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+' ';
  return day+h+(m<1?'':m<60?' ('+m+' min fa)':m<1440?' ('+Math.floor(m/60)+' h fa)':'')}
-const isOnline=()=>!!CONT&&Date.now()-CONT<MINOFF*60000;
-function stLabel(){const st=el('st'),b=st.querySelector('b');if(!lastData&&!NETERR)return;
- if(NETERR&&!lastData){st.className='st off';b.textContent='Foglio non raggiungibile';return}
- const on=isOnline();st.className='st '+(on?'on':'off');
- b.textContent=(on?'Online':'Offline')+' · '+(CONT?'scheda sentita '+ago(CONT):'scheda mai sentita')+(NETERR?' · foglio non raggiungibile, riprovo':'');
- el('c').classList.toggle('off',!on)}
-// d = risposta dello script (ultimo livello di ogni tanica, impostazioni, ultimo contatto)
-function show(d){lastData=d;CONT=(d.contatto||0)*1000;MINOFF=d.minutiOffline||25;
- const ul={};(d.ultimi||[]).forEach(x=>{ul[x.i]=x});
- for(let i=0;i<MAX;i++){const t=ul[i],p=t?t.pct:-1,v=p<0?0:p;cur[i]=v;PR[i]=p;
-  const was=!!AL[i];AL[i]=!!(t&&p>=0&&cfg.aon[i]&&p<cfg.amin[i]);
-  if(!el('p'+i))continue;   // tanica non attiva
-  if(AL[i]&&!was&&!firstPoll)notify(i,p);
-  if(S[i])S[i].target=v/100;
-  const rem=!!(d.rimossa&&d.rimossa[i]);
-  const pe=el('p'+i);pe.textContent=!t?'--':rem?'tanica rimossa':p<0?'da tarare':p.toFixed(0)+' %';pe.classList.toggle('sm',!t||p<0||rem);
-  el('s'+i).textContent=t?'Ultima variazione: '+ago(t.ep*1000)+(rem?' · ultimo livello '+p.toFixed(0)+'%':''):'Ancora nessun dato nel foglio'}
- firstPoll=false;applyAlerts();stLabel();if(dlg.open)renderInfo()}
+function fresh(){const s=Math.max(0,Math.round((Date.now()-lastOk)/1000));return s<3?'aggiornato ora':s<60?'aggiornato '+s+' s fa':'aggiornato '+Math.floor(s/60)+' min fa'}
+function stLabel(){const st=document.getElementById('st');if(!st||online===null)return;
+ st.querySelector('b').textContent=online?'Online'+(lastOk?' · '+fresh():''):'Offline'+(lastOk?' · ultimo dato '+ago(lastOk):'')}
+function setOnline(v){online=v;const st=document.getElementById('st');st.className='st '+(v?'on':'off');
+ stLabel();
+ document.getElementById('c').classList.toggle('off',!v)}
+// cached = true: sono i dati memorizzati (scheda spenta o non raggiungibile)
+function show(d,cached){lastData=d;
+d.tanks.forEach((t,i)=>{const p=t.percent,v=p<0?0:p;cur[i]=v;PR[i]=p;
+ const was=!!AL[i];AL[i]=!!t.alarm;
+ if(!document.getElementById('p'+i))return;   // tanica non attiva
+ if(AL[i]&&!was&&!firstPoll&&!cached)notify(i,p);
+ if(S[i])S[i].target=v/100;
+ const rem=!!t.removed;document.querySelectorAll('.card[data-i="'+i+'"] button.cal').forEach(b=>b.disabled=false);
+ const pe=document.getElementById('p'+i);pe.textContent=rem?'tanica rimossa':p<0?'da tarare':p.toFixed(0)+' %';pe.classList.toggle('sm',p<0||rem);
+ document.getElementById('s'+i).textContent=cached?'Dato memorizzato · '+(lastOk?ago(lastOk):''):'Dato dal foglio · '+(t.ep?ago(t.ep*1000):'nessun dato')+(rem?' · ultimo livello '+p.toFixed(0)+'%':'')+(t.stale?' · dato memorizzato':'')});
+if(d.mem&&!cached)showMem(d.mem);
+firstPoll=false;applyAlerts();if(!cached&&dlg.open)loadLog()}
+// Memoria dell'ESP32: [usata,totale] in byte per RAM, programma e filesystem.
+function kb(b){return b>=1048576?(b/1048576).toFixed(2).replace('.',',')+' MB':Math.round(b/1024)+' KB'}
+function showMem(m){const rows=[['RAM',m.heap],['Programma (flash)',m.flash],['File system',m.fs]];
+ const box=document.getElementById('mem');if(!box)return;
+ box.innerHTML=rows.map(([n,v])=>{const pc=v[1]?Math.round(v[0]*100/v[1]):0;return `<div style="margin:6px 0">${n}: <b>${kb(v[0])} / ${kb(v[1])}</b> (${pc}%)<div style="height:6px;background:rgba(128,128,128,.25);border-radius:3px;overflow:hidden"><div style="height:100%;width:${pc}%;background:${pc>85?'#dc2626':'#2563eb'}"></div></div></div>`}).join('')}
 let busy=false;
 async function upd(){
- if(!LINK||busy)return;busy=true;
- try{const d=await gs('',20000);fails=0;NETERR=false;lastOk=Date.now();store.set('gst_cache',{ts:lastOk,d});
-  if(applyConf(d.cfg))build();show(d)}
- catch(e){if(e.message=='chiave'){lockUI(true,'Chiave di lettura non valida.');return}
-  fails++;NETERR=true;stLabel()}
- finally{busy=false}}
+ if(!TOKEN||busy)return;
+ busy=true;try{await upd1()}finally{busy=false}}
+async function upd1(){
+ let d=null;
+ try{const r=await api('/api/status',{ms:20000});if(r.ok)d=await r.json()}catch(e){}
+ if(d){fails=0;lastOk=d.contatto*1000;store.set('gst_cache',{ts:lastOk,d});
+  if(d.boardOnline){show(d,false);setOnline(true)}else{setOnline(false);show(d,true)}}
+ else if(++fails>=2){if(!lastOk){const c=store.get('gst_cache');if(c)lastOk=c.ts}setOnline(false);if(lastData)show(lastData,true)}}
+async function act(a,i,m){if(!confirm(m))return;try{const r=await api('/api/'+a+'?tank='+i,{method:'POST'});if(r.status==409)alert('Rimetti la tanica sul piano e riprova: ora la bilancia legge solo la piastra.')}catch(e){alert('Scheda non raggiungibile.')}upd()}
 
-// ---- allarme di livello minimo: soglie impostate sulla scheda, confronto con l'ultimo livello nel foglio ----
+// ---- allarme di livello minimo: lo calcola l'ESP32 (anche a pagina chiusa); qui si mostra ----
 const AL={};
 function notify(i,p){try{if(cfg.notify&&'Notification' in window&&Notification.permission==='granted')new Notification('Livello basso: '+cfg.names[i],{body:p.toFixed(0)+'% (soglia '+cfg.amin[i]+'%)'})}catch(e){}}
 function applyAlerts(){
- const low=activeIds().filter(i=>AL[i]);
+ const low=activeIds().filter(i=>AL[i]&&cfg.aon[i]);
  activeIds().forEach(i=>{const c=document.querySelector('.card[data-i="'+i+'"]');if(c)c.classList.toggle('low',low.includes(i))});
- const b=el('alerts');b.hidden=!low.length;
+ const b=document.getElementById('alerts');b.hidden=!low.length;
  b.innerHTML=low.map(i=>'⚠ '+esc(cfg.names[i])+': livello '+cur[i].toFixed(0)+'% (soglia '+cfg.amin[i]+'%)').join('<br>')}
-const fmt=t=>t?new Date(t*1000).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'ora n/d';
 
-// ---- impostazioni (sola lettura) ----
-const dlg=el('set');
-function renderInfo(){
- el('info').innerHTML=activeIds().map(i=>`<div class="tk"><div class="slot"><b>${esc(cfg.names[i])}</b><small>${PR[i]>=0?PR[i].toFixed(0)+' %':'--'}</small></div><div class="opt">Allarme ${cfg.aon[i]?'sotto '+cfg.amin[i]+'%':'spento'} · Capacità ${cfg.cap[i]} L</div></div>`).join('');
- el('ntf').checked=!!cfg.notify;
- el('linkinfo').textContent=LINK?'Script: '+LINK.u.replace(/^(https:\/\/script\.google\.com\/macros\/s\/.{6}).*(.{6}\/exec)$/,'$1…$2')+(lastOk?' · letto '+ago(lastOk):''):''}
-el('ntf').onchange=e=>{cfg.notify=e.target.checked;store.set('gst_cfgc',cfg);try{if(cfg.notify&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(_){}};
-el('logout').onclick=()=>{if(!confirm('Scollegare questa pagina dal foglio? Dovrai inserire di nuovo indirizzo e chiave.'))return;
- store.del('gst_gs');store.del('gst_cache');LINK=null;lastData=null;dlg.close();lockUI(true,'')};
-el('gear').onclick=()=>{renderInfo();dlg.showModal();upd()};
+// ---- registro riempimenti: lo tiene l'ESP32 (sale di almeno 8 punti e poi resta fermo 6 s) ----
+let LOG=[];
+async function loadLog(){try{const r=await api('/api/log');LOG=await r.json();renderLog()}catch(e){}}
+const fmt=t=>t?new Date(t*1000).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'ora n/d';
+const litri=e=>(e.to-e.from)*(cfg.cap[e.i]||0)/100;
+function renderLog(){
+ const n=LOG.length;document.getElementById('logn').textContent='('+n+')';
+ document.getElementById('log').innerHTML=n?[...LOG].reverse().map(e=>`<div class="le"><b>${fmt(e.t)}</b> · ${esc(cfg.names[e.i]||'')}<br><span class="mut">${e.from}% → ${e.to}% (+${e.to-e.from}%${cfg.cap[e.i]?' ≈ +'+litri(e).toFixed(1).replace('.',',')+' L':''})</span></div>`).join(''):'<div class="mut">Nessun riempimento registrato.</div>'}
+
+// ---- menu impostazioni ----
+const dlg=document.getElementById('set'),slots=document.getElementById('slots'),msg=document.getElementById('msg');
+const el=id=>document.getElementById(id);
+function count(){el('cnt').textContent=activeIds().length+' di '+MAX+' taniche attive'}
+function renderSlots(){
+ slots.innerHTML=cfg.active.map((a,i)=>`<div class="tk"><div class="slot"><input type="checkbox" data-k="act" data-i="${i}" ${a?'checked':''} aria-label="Attiva tanica ${i+1}"><input type="text" data-k="name" data-i="${i}" value="${esc(cfg.names[i])}" maxlength="20" aria-label="Nome tanica ${i+1}"><small>DT ${PINS[i][0]} · SCK ${PINS[i][1]}</small></div>
+<div class="opt"><label><input type="checkbox" data-k="aon" data-i="${i}" ${cfg.aon[i]?'checked':''}> Allarme sotto</label><input type="number" data-k="amin" data-i="${i}" min="1" max="90" value="${cfg.amin[i]}" aria-label="Soglia minima in percentuale">%<label>Capacità</label><input type="number" data-k="cap" data-i="${i}" min="1" max="500" value="${cfg.cap[i]}" aria-label="Capacità in litri">L</div><div class="opt"><label title="Peso della tanica vuota in percentuale del peso a tanica piena. Con la tara impostata la percentuale è solo quella del contenuto.">Tara (peso tanica)</label><input type="number" data-k="tara" data-i="${i}" min="0" max="60" step="0.1" value="${cfg.tara[i]||0}" aria-label="Tara: peso della tanica in percentuale">%</div></div>`).join('');
+ count();msg.textContent='';
+ el('ntf').checked=!!cfg.notify;el('tgon').checked=!!cfg.tgon;el('tgref').checked=!!cfg.tgrefill;
+ el('tgchat').value=cfg.tgchat||'';el('tgtoken').value='';el('tgtoken').placeholder=cfg.tgtoken_set?'Token del bot (già impostato)':'Token del bot';
+ el('tgmsg').textContent='';el('pwmsg').textContent='';
+ el('gdfields').hidden=!!(cfg.gdurl_set&&cfg.gdkey_set);el('gdurl').value='';el('gdkey').value='';
+ el('gdurl').placeholder=cfg.gdurl_set?'Indirizzo dello script (già impostato)':'Indirizzo dello script (https://script.google.com/macros/s/…/exec)';
+ el('gdkey').placeholder=cfg.gdkey_set?'Chiave segreta (già impostata)':'Chiave segreta dello script';
+ el('gdmsg').textContent=gdText();renderLog()}
+slots.addEventListener('change',e=>{
+ const t=e.target,k=t.dataset.k,i=+t.dataset.i;
+ if(k=='act'){
+  if(!t.checked&&activeIds().length===1){t.checked=true;msg.textContent='Serve almeno una tanica attiva.';return}
+  msg.textContent='';cfg.active[i]=t.checked;saveCfg();count();build();upd()}
+ else if(k=='aon'){cfg.aon[i]=t.checked;saveCfg()}});
+slots.addEventListener('input',e=>{
+ const t=e.target,k=t.dataset.k,i=+t.dataset.i;
+ if(k=='name'){
+  cfg.names[i]=t.value.trim()||'Tanica '+(i+1);saveCfg();renderLog();
+  const h=el('h'+i);if(h){h.textContent=cfg.names[i];h.closest('.card').querySelector('svg').setAttribute('aria-label',cfg.names[i])}}
+ else if(k=='amin'){cfg.amin[i]=Math.min(90,Math.max(1,+t.value||15));saveCfg()}
+ else if(k=='cap'){cfg.cap[i]=Math.min(500,Math.max(1,+t.value||20));saveCfg();renderLog()}
+ else if(k=='tara'){cfg.tara[i]=Math.min(60,Math.max(0,+t.value||0));saveCfg()}});
+el('ntf').onchange=e=>{cfg.notify=e.target.checked;saveCfg();try{if(cfg.notify&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(_){}};
+el('tgon').onchange=e=>{cfg.tgon=e.target.checked;saveCfg()};
+el('tgref').onchange=e=>{cfg.tgrefill=e.target.checked;saveCfg()};
+el('tgchat').oninput=e=>{cfg.tgchat=e.target.value.trim();saveCfg()};
+el('tgtoken').oninput=e=>{pendingToken=e.target.value.trim();saveCfg()};
+const gdText=()=>{const g=lastData&&lastData.gd;return g=='ok'?'Ultimo invio riuscito.':g&&g.startsWith('errore')?'Ultimo invio non riuscito ('+g.slice(8)+'). Riprovo da solo: i dati restano sulla scheda finché non partono.':''};
+el('gdsend').onclick=async e=>{const b=e.currentTarget;b.disabled=true;el('gdmsg').textContent='Invio in corso…';
+ try{const r=await api('/api/send',{method:'POST',ms:40000});const j=await r.json();
+  el('gdmsg').textContent=j.ok?'Valori inviati ('+j.n+' taniche): controlla il foglio Livelli.':'Non riuscito: '+(j.msg||'errore')}
+ catch(_){el('gdmsg').textContent='Errore di comunicazione con la scheda.'}finally{b.disabled=false}};
+el('gdurl').oninput=e=>{pendingGd.url=e.target.value.trim();saveCfg()};
+el('gdkey').oninput=e=>{pendingGd.key=e.target.value.trim();saveCfg()};
+el('gdtest').onclick=async()=>{
+ el('gdmsg').textContent='Invio in corso…';await flushCfg();
+ try{const r=await api('/api/gdrive/test',{method:'POST'});const j=await r.json();
+  el('gdmsg').textContent=j.ok?'Riga di prova inviata: controlla il foglio (scheda Eventi).':'Non riuscito: '+(j.msg||'errore')}
+ catch(e){el('gdmsg').textContent='Errore di comunicazione con la scheda.'}};
+el('tgtest').onclick=async()=>{
+ el('tgmsg').textContent='Invio in corso…';await flushCfg();
+ try{const r=await api('/api/telegram/test',{method:'POST'});const j=await r.json();
+  el('tgmsg').textContent=j.ok?'Messaggio inviato: controlla Telegram.':'Invio non riuscito: controlla token, chat ID e connessione.'}
+ catch(e){el('tgmsg').textContent='Errore di comunicazione con l\'ESP32.'}};
+el('csv').onclick=()=>dl('/api/log.csv','riempimenti.csv');
+el('clr').onclick=async()=>{if(confirm('Cancellare tutto il registro?')){await api('/api/log/clear',{method:'POST'});loadLog()}};
+el('pwbtn').onclick=async()=>{
+ const o=el('pwOld').value,n=el('pwNew').value,c=el('pwRep').value,m=el('pwmsg');
+ if(!/^\d{4,8}$/.test(n)){m.textContent='Il nuovo PIN deve avere da 4 a 8 cifre.';return}
+ if(n!==c){m.textContent='I due PIN nuovi non coincidono.';return}
+ try{const r=await api('/api/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({old:o,new:n})});
+  if(r.ok){const j=await r.json();TOKEN=j.token;try{localStorage.setItem('gst_tok',TOKEN)}catch(_){}m.textContent='PIN cambiato. Gli altri dispositivi dovranno rifare l\'accesso.';el('pwOld').value=el('pwNew').value=el('pwRep').value=''}
+  else m.textContent=r.status==403?'Il PIN attuale non è corretto.':'Non è stato possibile cambiarlo.'}
+ catch(e){m.textContent='Scheda non raggiungibile.'}};
+el('logout').onclick=()=>{store.del('gst_cache');store.del('gst_cfgc');dlg.close();lockUI(true,'')};
+el('gear').onclick=()=>{renderSlots();loadLog();dlg.showModal();upd()};
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-// ---- collegamento: indirizzo dello script e chiave di lettura ----
-el('lockf').onsubmit=async e=>{e.preventDefault();
- const u=el('lurl').value.trim(),k=el('lkey').value.trim();
+dlg.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.preventDefault()});
+// ---- accesso con PIN ----
+el('lockf').onsubmit=async e=>{e.preventDefault();const u=el('lurl').value.trim(),k=el('pin').value.trim();
  if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)){el('lockmsg').textContent='Indirizzo non valido: deve iniziare con https://script.google.com/';return}
  if(!k){el('lockmsg').textContent='Scrivi la chiave di lettura.';return}
- el('lockmsg').textContent='Collegamento…';const old=LINK;LINK={u,k};
- try{const d=await gs('',25000);store.set('gst_gs',LINK);store.set('gst_cache',{ts:Date.now(),d});start()}
+ el('lockmsg').textContent='…';const old=LINK;LINK={u,k};
+ try{await gs('',25000);store.set('gst_gs',LINK);TOKEN='gs';el('pin').value='';start()}
  catch(err){LINK=old;el('lockmsg').textContent=err.message=='chiave'?'Chiave di lettura errata.':'Script non raggiungibile ('+err.message+').'}};
 
-// ---- storico livelli e eventi (dal foglio Google) ----
+// ---- storico livelli e eventi (logger della scheda) ----
 const COL=['#38bdf8','#34d399','#fbbf24','#f472b6'];
-const FILL_PCT=10;
-let HR=1,HAVE=-1;   // HAVE = giorni gia' scaricati (0 = tutto, -1 = niente)
+let HR=1;
+const csvRows=t=>t.split('\n').filter(Boolean).map(l=>l.split(','));
+// Riempimenti dal livello: quando sale, e' stata aggiunta acqua. Piu' del 10% = riempimento, 3-10% = rabbocco, meno = rumore.
+const FILL_PCT=10,TOP_PCT=3;
 let HDATA={rows:[],evs:[],fills:[]};
-const need=()=>{const e=+el('evd').value;return HR==0||e==0?0:Math.max(HR,e)};
-const covers=(have,n)=>have==0||(have>0&&n>0&&have>=n);
-async function loadHist(force){
- const n=need();if(!force&&covers(HAVE,n)){drawChart();renderEv();return}
- el('hmsg').textContent='Caricamento dal foglio…';
- try{const d=await gs('&h='+n,60000);HAVE=n;
-  HDATA.rows=(d.livelli||[]).map(a=>({t:a[0],i:a[1],p:a[2]})).filter(x=>x.t>0&&x.i>=0&&x.i<MAX).sort((a,b)=>a.t-b.t);
-  HDATA.evs=(d.eventi||[]).map(a=>({t:a[0],k:a[1],i:a[2],d:a[3]}));
-  HDATA.fills=(d.riempimenti||[]).map(a=>({t:a[0],i:a[1],from:a[2],to:a[3],d:a[3]-a[2]})).filter(f=>f.i>=0&&f.i<MAX&&f.d>0).map(f=>({...f,cat:f.d>FILL_PCT?'fill':'top'})).sort((a,b)=>a.t-b.t);
-  if(applyConf(d.cfg))build();show(d);drawChart()}
- catch(e){if(e.message=='chiave'){lockUI(true,'Chiave di lettura non valida.');return}
-  if(HAVE<0){el('chart').innerHTML='';el('leg').innerHTML=''}el('hmsg').textContent='Foglio non raggiungibile: riprova con UPDATE.'}
- renderEv()}
-// Un grafico per ogni tanica attiva (stessa scala 0-100 e stesso periodo). Il livello resta fermo fino alla variazione successiva.
+function findFills(rows){
+ const out=[];
+ for(let i=0;i<MAX;i++){
+  const pts=rows.filter(x=>x.i==i);let k=1;
+  while(k<pts.length){
+   if(pts[k].p-pts[k-1].p>=2){                                   // inizia una salita
+    const s0=k-1;let e=k;while(e+1<pts.length&&pts[e+1].p-pts[e].p>=1)e++;
+    const d=pts[e].p-pts[s0].p;
+    if(d>=TOP_PCT)out.push({t:pts[e].t,i,from:pts[s0].p,to:pts[e].p,d,cat:d>FILL_PCT?'fill':'top'});
+    k=e+1}else k++}}
+ return out.sort((a,b)=>a.t-b.t)}
+// Un grafico per ogni tanica attiva (stessa scala 0-100 e stesso periodo, cosi' si confrontano)
 function drawChart(){
  const rows=HDATA.rows;
  document.querySelectorAll('#hist [data-r]').forEach(b=>b.classList.toggle('sel',+b.dataset.r===HR));
- const now=Date.now()/1000,from=HR?now-HR*86400:(rows.length?rows[0].t:now-1),ids=activeIds();
- const W=600,Hh=190,L=34,R=10,T=10,B=24,pw=W-L-R,ph=Hh-T-B,t1=now,t0=HR?from:Math.min(from,t1-1);
+ const now=Date.now()/1000,from=HR?now-HR*86400:(rows.length?rows[0].t:now-1),rs=rows.filter(x=>x.t>=from),ids=activeIds();
+ const W=600,Hh=190,L=34,R=10,T=10,B=24,pw=W-L-R,ph=Hh-T-B,t1=Math.max(now,rs.length?rs[rs.length-1].t:now),t0=HR?from:Math.min(from,t1-1);
  const X=t=>L+(t-t0)/(t1-t0||1)*pw,Y=p=>T+(100-p)/100*ph;
  const tf=t=>new Date(t*1000).toLocaleString('it-IT',HR==1?{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit'});
- let any=false;
  el('chart').innerHTML=ids.map(i=>{
   let g='';for(let k=0;k<=4;k++){const y=Y(k*25);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#334155"/><text x="${L-4}" y="${y+4}" text-anchor="end" font-size="11" fill="#94a3b8">${k*25}</text>`}
   g+=`<text x="${L}" y="${Hh-6}" font-size="11" fill="#94a3b8">${tf(t0)}</text><text x="${W-R}" y="${Hh-6}" text-anchor="end" font-size="11" fill="#94a3b8">${tf(t1)}</text>`;
-  const all=rows.filter(x=>x.i==i&&x.p>=0),before=all.filter(x=>x.t<t0).pop();
-  let pts=all.filter(x=>x.t>=t0);if(before)pts.unshift({t:t0,p:before.p});
-  const step=Math.ceil(pts.length/800);if(step>1)pts=pts.filter((_,k)=>k%step==0||k==pts.length-1);
-  if(pts.length){any=true;let s=[];pts.forEach((x,k)=>{if(k)s.push([X(x.t),Y(pts[k-1].p)]);s.push([X(x.t),Y(x.p)])});
-   s.push([X(t1),Y(pts[pts.length-1].p)]);
-   g+=`<polyline fill="none" stroke="${COL[i]}" stroke-width="2" stroke-linejoin="round" points="${s.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}"/>`}
-  HDATA.fills.filter(f=>f.t>=t0&&f.i==i).forEach(f=>{const cx=X(f.t).toFixed(1),cy=Y(f.to).toFixed(1);
+  let pts=rs.filter(x=>x.i==i);const step=Math.ceil(pts.length/500);if(step>1)pts=pts.filter((_,k)=>k%step==0);
+  if(pts.length>1)g+=`<polyline fill="none" stroke="${COL[i]}" stroke-width="2" stroke-linejoin="round" points="${pts.map(x=>X(x.t).toFixed(1)+','+Y(x.p).toFixed(1)).join(' ')}"/>`;
+  else if(pts.length==1)g+=`<circle cx="${X(pts[0].t).toFixed(1)}" cy="${Y(pts[0].p).toFixed(1)}" r="3.5" fill="${COL[i]}"/>`;
+  HDATA.fills.filter(f=>f.t>=from&&f.i==i).forEach(f=>{const cx=X(f.t).toFixed(1),cy=Y(f.to).toFixed(1);
    g+=f.cat=='fill'?`<circle cx="${cx}" cy="${cy}" r="5.5" fill="${COL[i]}" stroke="#fff" stroke-width="1.5"><title>Riempimento +${f.d.toFixed(0)}%</title></circle>`
                    :`<circle cx="${cx}" cy="${cy}" r="4" fill="#0f172a" stroke="${COL[i]}" stroke-width="2"><title>Rabbocco +${f.d.toFixed(0)}%</title></circle>`});
-  const n=HDATA.fills.filter(f=>f.t>=t0&&f.i==i&&f.cat=='fill').length;
+  const n=HDATA.fills.filter(f=>f.t>=from&&f.i==i&&f.cat=='fill').length;
   return `<div class="ch"><div class="chh"><i style="background:${COL[i]}"></i>${esc(cfg.names[i])}<span class="mut"> · ${n} ${n==1?'riempimento':'riempimenti'}</span></div><svg class="chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Storico di ${esc(cfg.names[i])}">${g}</svg></div>`}).join('');
- el('leg').innerHTML='<span>● riempimento (oltre 10%)</span><span>○ rabbocco</span>';
- el('hmsg').textContent=any?'':'Ancora nessun dato nel periodo.'}
-// elenco eventi: eventi della scheda + riempimenti, con filtro per giorni e tipo
+ el('leg').innerHTML='<span>● riempimento (oltre 10%)</span><span>○ rabbocco (3-10%)</span>';
+ el('hmsg').textContent=rs.length?'':'Ancora nessun dato: il primo punto arriva pochi minuti dopo l\'accensione.'}
+// elenco eventi: eventi della scheda + riempimenti riconosciuti, con filtro per giorni e tipo
 function evList(){
  const nm=i=>esc(cfg.names[+i]||'Tanica '+(+i+1)),days=+el('evd').value,type=el('evt').value;
  const cut=days?Date.now()/1000-days*86400:0,lit=f=>f.d*(cfg.cap[f.i]||0)/100;
- let items=HDATA.evs.map(e=>({t:e.t,kind:'other',i:e.i,
-  txt:e.k=='boot'?'🔌 Scheda accesa'+(e.d?' ('+esc(e.d)+')':''):e.k=='alarm'?'⚠ '+nm(e.i)+' sotto soglia':e.k=='rem'?'⬆ '+nm(e.i)+' sollevata':e.k=='back'?'⬇ '+nm(e.i)+' rimessa':esc(e.k)}));
+ let items=HDATA.evs.map(e=>({t:e.t,kind:'other',i:e.k=='boot'?-1:+e.a,
+  txt:e.k=='boot'?'🔌 Scheda accesa'+(+e.a?' (era spenta dalle '+fmt(+e.a)+')':''):e.k=='alarm'?'⚠ '+nm(e.a)+' sotto soglia':e.k=='rem'?'⬆ '+nm(e.a)+' sollevata':e.k=='back'?'⬇ '+nm(e.a)+' rimessa':esc(e.k)}));
  items=items.concat(HDATA.fills.map(f=>({t:f.t,kind:'fill',f,i:f.i,
   txt:(f.cat=='fill'?'💧 <b>Riempimento</b> · ':'💧 Rabbocco · ')+nm(f.i)+' '+f.from.toFixed(0)+'% → '+f.to.toFixed(0)+'% (+'+f.d.toFixed(0)+'%'+(cfg.cap[f.i]?' ≈ +'+lit(f).toFixed(1).replace('.',',')+' L':'')+')'})));
  return items.filter(x=>x.t>=cut&&(type=='all'||(type=='fill'?x.kind=='fill':x.kind=='other'))).sort((a,b)=>a.t-b.t)}
@@ -394,27 +478,92 @@ function renderEv(){
  const L=evList(),fl=L.filter(x=>x.kind=='fill'),big=fl.filter(x=>x.f.cat=='fill'),litTot=fl.reduce((a,x)=>a+x.f.d*(cfg.cap[x.f.i]||0)/100,0);
  el('evs').textContent=fl.length||L.length?(big.length+(big.length==1?' riempimento, ':' riempimenti, ')+(fl.length-big.length)+(fl.length-big.length==1?' rabbocco':' rabbocchi')+(litTot?' · circa +'+litTot.toFixed(1).replace('.',',')+' L':'')):'';
  el('ev').innerHTML=L.length?[...L].reverse().slice(0,200).map(x=>`<div class="le"><b>${fmt(x.t)}</b> · ${x.txt}</div>`).join(''):'<div class="mut">Nessun evento nel periodo.</div>'}
+async function loadHist(){
+ el('hmsg').textContent='Caricamento…';
+ try{const r=await api('/api/levels');if(!r.ok)throw 0;
+  const rows=csvRows(await r.text()).map(a=>({t:+a[0],i:+a[1],p:+a[2]})).filter(x=>x.t>0&&x.i<MAX);
+  HDATA.rows=rows;HDATA.fills=findFills(rows);drawChart()}
+ catch(e){HDATA.rows=[];HDATA.fills=[];el('chart').innerHTML='';el('leg').innerHTML='';el('hmsg').textContent='Foglio Google non raggiungibile: riprova con UPDATE.'}
+ try{const r=await api('/api/events');HDATA.evs=r.ok?csvRows(await r.text()).map(a=>({t:+a[0],k:a[1],a:a[2]})):[]}catch(e){HDATA.evs=[]}
+ renderEv()}
+async function dl(path,name,conv){
+ try{const r=await api(path);if(!r.ok)throw 0;let t=await r.text();if(conv)t=conv(t);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=name;a.click()}
+ catch(e){alert('Scarico non riuscito: la scheda deve essere online.')}}
 const iso=t=>{const d=new Date(t*1000),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())};
-function save(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.click()}
-el('lvcsv').onclick=()=>save('livelli.csv','data;tanica;livello_%\n'+HDATA.rows.map(x=>iso(x.t)+';'+(cfg.names[x.i]||('Tanica '+(x.i+1)))+';'+String(x.p).replace('.',',')).join('\n'));
+el('lvcsv').onclick=()=>dl('/api/levels','livelli.csv',t=>'data;tanica;livello_%\n'+csvRows(t).map(a=>iso(+a[0])+';'+(cfg.names[+a[1]]||('Tanica '+(+a[1]+1)))+';'+a[2].replace('.',',')).join('\n'));
 el('evcsv').onclick=()=>{const rows=evList().map(x=>[iso(x.t),x.kind=='fill'?(x.f.cat=='fill'?'riempimento':'rabbocco'):'evento',x.i>=0?(cfg.names[x.i]||''):'',x.kind=='fill'?x.f.from.toFixed(0):'',x.kind=='fill'?x.f.to.toFixed(0):'',x.kind=='fill'&&cfg.cap[x.f.i]?(x.f.d*cfg.cap[x.f.i]/100).toFixed(1).replace('.',','):'',x.kind=='fill'?'':x.txt.replace(/<[^>]+>/g,'')].join(';'));
- save('eventi.csv','data;tipo;tanica;da_%;a_%;litri;nota\n'+rows.join('\n'))};
-document.querySelectorAll('#hist [data-r]').forEach(b=>b.onclick=()=>{HR=+b.dataset.r;loadHist()});
-el('evd').onchange=()=>loadHist();el('evt').onchange=renderEv;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['data;tipo;tanica;da_%;a_%;litri;nota\n'+rows.join('\n')],{type:'text/csv'}));a.download='eventi.csv';a.click()};
+el('lvclr').onclick=async()=>{if(confirm('Cancellare lo storico dei livelli e gli eventi?')){try{await api('/api/logger/clear',{method:'POST'})}catch(e){}loadHist()}};
+document.querySelectorAll('#hist [data-r]').forEach(b=>b.onclick=()=>{HR=+b.dataset.r;drawChart()});
+el('evd').onchange=renderEv;el('evt').onchange=renderEv;
 el('hbtn').onclick=()=>{loadHist();el('hist').showModal()};
 el('hist').addEventListener('click',e=>{if(e.target===el('hist'))el('hist').close()});
+if(location.protocol==='file:'){el('basebox').hidden=false;el('baseurl').value=BASE;
+ el('baseurl').onchange=e=>{let v=e.target.value.trim().replace(/\/$/,'');if(!/^https?:\/\//.test(v))v='http://'+v;try{localStorage.setItem('gst_base',v)}catch(_){}location.reload()}}
 
-// ---- avvio: subito l'ultimo dato memorizzato, poi il foglio; aggiornamento ogni 30 s ----
+// ==== versione GitHub: stessa pagina della scheda, ma i dati arrivano dal foglio Google (Apps Script, chiave di sola lettura) ====
+// Da internet il browser non puo' mandare comandi alla scheda: taratura, impostazioni e PIN si cambiano dalla pagina della scheda in casa.
+const BOARD='http://192.168.1.175';
+const ONLY='Da questa pagina non si può: si fa dalla pagina della scheda, sulla rete di casa ('+BOARD+').';
+let LINK=store.get('gst_gs');
+(function(){if(!location.hash)return;const p=new URLSearchParams(location.hash.slice(1));
+ if(p.get('u')&&p.get('k')){LINK={u:p.get('u'),k:p.get('k')};store.set('gst_gs',LINK)}
+ history.replaceState(null,'',location.pathname+location.search)})();   // toglie la chiave dalla barra
+async function gs(extra,ms){const c=new AbortController(),to=setTimeout(()=>c.abort(),ms||20000);
+ try{const u=LINK.u,r=await fetch(u+(u.includes('?')?'&':'?')+'k='+encodeURIComponent(LINK.k)+(extra||''),{cache:'no-store',signal:c.signal});
+  if(!r.ok)throw new Error('risposta '+r.status);const j=await r.json();
+  if(!j.ok)throw new Error(j.error||'errore dello script');if(!('now' in j))throw new Error('chiave');return j}
+ finally{clearTimeout(to)}}
+const J=(o,s)=>new Response(JSON.stringify(o),{status:s||200,headers:{'Content-Type':'application/json'}});
+const TXT=t=>new Response(t,{status:200,headers:{'Content-Type':'text/plain'}});
+let GS=null,GSH=null;   // ultima risposta dello script; storico (ricaricato al massimo ogni minuto)
+function toStatus(d){const ul={},c=d.cfg||{};(d.ultimi||[]).forEach(x=>{ul[x.i]=x});
+ return{t:d.now,gd:'ok',contatto:d.contatto||0,boardOnline:!!d.contatto&&d.now-d.contatto<(d.minutiOffline||25)*60,mem:d.mem,
+  tanks:[0,1,2,3].map(i=>{const x=ul[i],p=x?x.pct:-1;
+   return{percent:p,ep:x?x.ep:0,raw:'',tared:true,calibrated:true,removed:!!(d.rimossa&&d.rimossa[i]),stale:false,
+    alarm:!!(x&&p>=0&&(c.aon||[])[i]&&p<(c.amin||[])[i])}})}}
+async function hist(){if(!GSH||Date.now()-GSH.at>60000)GSH={at:Date.now(),d:await gs('&h=0',60000)};return GSH.d}
+api=async function(path,opt={}){
+ const m=(opt.method||'GET').toUpperCase(),p=path.split('?')[0];
+ if(m!=='GET')return J({ok:false,msg:ONLY});
+ try{
+  if(p=='/api/status'){const d=await gs('',opt.ms||20000);GS=d;return J(toStatus(d))}
+  if(p=='/api/config'){const d=GS||await gs('',20000);GS=d;const c=d.cfg||{},o={};
+   ['active','names','aon','amin','cap','tara'].forEach(k=>{if(Array.isArray(c[k])&&c[k].length==MAX)o[k]=c[k]});
+   if('tgon' in c)o.tgon=!!c.tgon;if('tgrefill' in c)o.tgrefill=!!c.tgrefill;
+   o.gdon=o.gdurl_set=o.gdkey_set=true;o.tgtoken_set=!!c.tgon;return J(o)}
+  if(p=='/api/log'){const d=await hist();return J((d.riempimenti||[]).map(a=>({t:a[0],i:a[1],from:Math.round(a[2]),to:Math.round(a[3])})))}
+  if(p=='/api/levels'){const d=await hist();return TXT((d.livelli||[]).map(a=>a[0]+','+a[1]+','+a[2]).join('\n'))}
+  if(p=='/api/events'){const d=await hist();return TXT((d.eventi||[]).map(a=>a[0]+','+a[1]+','+(a[1]=='boot'?0:a[2])).join('\n'))}
+  if(p=='/api/log.csv'){const d=await hist();return TXT('data;tanica;da_%;a_%;litri\n'+(d.riempimenti||[]).map(a=>iso(a[0])+';'+(cfg.names[a[1]]||'')+';'+Math.round(a[2])+';'+Math.round(a[3])+';'+((a[3]-a[2])*(cfg.cap[a[1]]||0)/100).toFixed(1).replace('.',',')).join('\n'))}
+ }catch(e){if(e.message=='chiave')lockUI(true,'Chiave di lettura non valida.');throw e}
+ return J({ok:false,msg:ONLY},404)};
+// comandi che servono alla scheda: propone di aprire la sua pagina
+act=async function(a){if(confirm((a=='tare'?'Imposta vuota (0%)':'Imposta piena (100%)')+'\n\n'+ONLY+'\n\nAprire adesso la pagina della scheda?'))window.open(BOARD,'_blank')};
+const _renderSlots=renderSlots;
+renderSlots=function(){_renderSlots();
+ dlg.querySelectorAll('#slots input,#tgon,#tgref,#tgchat,#tgtoken,#gdurl,#gdkey,#pwOld,#pwNew,#pwRep').forEach(x=>{x.disabled=true});
+ el('gdfields').hidden=true};
+el('tgtest').onclick=()=>{el('tgmsg').textContent=ONLY};
+el('gdtest').onclick=()=>{el('gdmsg').textContent=ONLY};
+el('pwbtn').onclick=()=>{el('pwmsg').textContent=ONLY};
+el('logout').onclick=()=>{if(!confirm('Scollegare questa pagina dal foglio? Dovrai inserire di nuovo indirizzo e chiave.'))return;
+ store.del('gst_cache');store.del('gst_cfgc');store.del('gst_gs');LINK=null;dlg.close();lockUI(true,'')};
+el('lurl').value=LINK?LINK.u:'';
+
+// ---- avvio: subito l'ultimo dato memorizzato, poi il foglio Google ----
 let started=false;
-function start(){
+async function start(){
  lockUI(false);
- const cc=store.get('gst_cfgc');if(cc)Object.assign(cfg,cc);
- build();const c=store.get('gst_cache');if(c&&c.d){lastOk=c.ts;show(c.d)}
- upd();
- if(!started){started=true;setInterval(stLabel,15000);
-  (function tick(){setTimeout(async()=>{if(!document.hidden)await upd();tick()},fails?Math.min(300000,30000*2**fails):30000)})();
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()})}}
-el('upbtn').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='...';
- try{await upd();if(el('hist').open)await loadHist(true);else HAVE=-1}finally{b.disabled=false;b.textContent='UPDATE'}};
-if(LINK)start();else lockUI(true,'');
+ const cc=store.get('gst_cfgc');if(cc){if(cc.pins)PINS=cc.pins;Object.assign(cfg,cc);delete cfg.pins}
+ build();const c=store.get('gst_cache');if(c){lastOk=c.ts;show(c.d,true)}
+ await loadConfig();build();if(c)show(c.d,true);
+ await upd();
+ if(!started){started=true;setInterval(stLabel,1000);(function tick(){setTimeout(async()=>{if(!document.hidden)await upd();tick()},fails?Math.min(300000,30000*2**fails):30000)})();document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
+  setInterval(()=>{if(online===false){setOnline(false);if(lastData)show(lastData,true)}},30000)}}
+// I valori si chiedono alla scheda all'apertura e poi solo con il pulsante UPDATE (nessun aggiornamento automatico).
+document.getElementById('upbtn').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='...';
+ try{await upd();if(fails>0)setOnline(false)}finally{b.disabled=false;b.textContent='UPDATE'}};
+if(LINK){TOKEN='gs';start()}else lockUI(true,'');
 </script></body></html>
